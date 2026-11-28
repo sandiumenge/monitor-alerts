@@ -32,7 +32,8 @@ KIDS = re.compile(r"kinderfiets|jongensfiets|meisjesfiets|loopfiets|driewieler|\
 WHEEL = re.compile(r"\b(20|24|26|27[.,]5|28|29) ?(inch|\"|”|''|er\b)", re.I)
 FRAME = re.compile(r"(?:frame ?(?:maat|hoogte|grootte)?|framemaat|maat|size)\s*:?\s*(\d{2})(?:[.,]\d)?\s*(?:cm)?\b|"
                    r"\b(\d{2})\s*cm\s*(?:frame|framemaat)|\bframe\s*(\d{2})\b", re.I)
-SIZE_LETTER = re.compile(r"\b(?:maat|size|frame)\s*:?\s*(XXS|XS|S|M|L|XL|XXL)\b", re.I)
+SIZE_LETTER = re.compile(r"\b(?:maat|size|frame)\s*:?\s*(XXS|XS|S|M|L|XL|XXL|small|medium|large)\b", re.I)
+MTB_LETTER_CM = {"XXS": 36, "XS": 38, "S": 41, "M": 44, "L": 48, "XL": 52, "XXL": 55}
 LETTER_CM = {"XXS": 44, "XS": 48, "S": 51, "M": 54, "L": 57, "XL": 60, "XXL": 63}
 GEARS = re.compile(r"\b(\d{1,2})\s*(?:-\s*)?(?:versnellingen|versnelling|speed|sp\b|gears?)|nexus\s*(\d{1,2})|"
                    r"\b([1-3])\s*x\s*(\d{1,2})\b|(\d{1,2})\s*(?:-\s*)?versn", re.I)
@@ -75,22 +76,27 @@ def brand_of(r):
     return name, tier
 
 
-def frame_of(r):
-    """(cm, label): Marktplaats' frameHeight range ('53 tot 57 cm' → 55) or a size in the text."""
+def frame_of(r, typ):
+    """(cm, label, lo, hi): a size in the text ('framemaat 57', 'maat L') or Marktplaats' frameHeight range
+    ('53 tot 57 cm' → 55, lo 53, hi 57). MTB letter sizes are smaller in cm (L ≈ 48 cm)."""
     fh = (r.get("attrs") or {}).get("frameHeight") or ""
     t = f"{r.get('title') or ''} {r.get('desc') or ''}"
     m = FRAME.search(t)
     if m:
         cm = int(next(g for g in m.groups() if g))
         if 40 <= cm <= 66:
-            return cm, f"{cm} cm"
+            return cm, f"{cm} cm", cm, cm
     m = SIZE_LETTER.search(t)
     if m:
-        return LETTER_CM[m.group(1).upper()], f"size {m.group(1).upper()}"
+        s = {"SMALL": "S", "MEDIUM": "M", "LARGE": "L"}.get(m.group(1).upper(), m.group(1).upper())
+        cm = (MTB_LETTER_CM if typ == "mtb" else LETTER_CM)[s]
+        return cm, f"size {s}", cm, cm
     if n := re.findall(r"\d{2}", fh):
         lo, hi = int(n[0]), int(n[-1])
-        return (lo + hi) / 2 if hi != lo else lo + 2, fh.replace(" tot ", "–").replace(" of meer", "+")
-    return None, ""
+        if hi == lo:  # "56 cm of meer"
+            hi = 66
+        return (lo + hi) / 2 if hi < 66 else lo + 2, fh.replace(" tot ", "–").replace(" of meer", "+"), lo, hi
+    return None, "", None, None
 
 
 def gears_of(r):
@@ -126,7 +132,11 @@ class Kind(Base):
         if r["electric"]:
             r["motor"] = "mid" if MID_MOTOR.search(t) else "hub" if HUB_MOTOR.search(t) else None
         r["brand"], r["tier"] = brand_of(r)
-        r["frame_cm"], r["frame_s"] = frame_of(r) if not r.get("frame_cm") else (r["frame_cm"], f"{r['frame_cm']:g} cm")
+        if not r.get("frame_cm"):
+            r["frame_cm"], r["frame_s"], r["frame_lo"], r["frame_hi"] = frame_of(r, r["type"])
+        elif not r.get("frame_lo"):  # size from the AI
+            r["frame_lo"] = r["frame_hi"] = r["frame_cm"]
+            r["frame_s"] = r.get("frame_s") or f"{r['frame_cm']:g} cm"
         r["gears"] = r.get("gears") or gears_of(r)
         if m := WHEEL.search(t):
             r["wheel_inch"] = float(m.group(1).replace(",", "."))
@@ -163,9 +173,11 @@ class Kind(Base):
         return None
 
     def first_rule(self, cfg, r):
-        """Kind-wide frame size limit (kinds/bike.json frame_cm: [min, max]); an unknown size still passes."""
-        lim, f = self.cfg.get("frame_cm"), r.get("frame_cm")
-        if lim and f and not (lim[0] <= f <= lim[1]):
+        """Frame size for the rider (kinds/bike.json frame_cm: {type: [min, max]}): the listing's size (or its
+        Marktplaats range) must overlap the limits; an unknown size still passes."""
+        lim = (self.cfg.get("frame_cm") or {}).get(r.get("type") or "city")
+        lo, hi = r.get("frame_lo"), r.get("frame_hi")
+        if lim and lo and not (lo <= lim[1] and hi >= lim[0]):
             return None
         return super().first_rule(cfg, r)
 

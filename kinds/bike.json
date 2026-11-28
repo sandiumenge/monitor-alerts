@@ -1,5 +1,5 @@
 {
- "_help": "Bikes (Marktplaats > Fietsen en Brommers), newest page per center: city / omafiets / hybrid (447 dames, 453 heren, 461 omafietsen, 454/448 sport- en toerfietsen), road 464 (gravel by text), MTB 460, e-bikes 451. Parsing in kinds/bike.py: type, electric (+ mid/hub motor), brand and tier (top / mid / budget), frame size (frame_cm), gears, wheel size, groupset, carbon, damage, no key. Kind-wide: none skips wanted ads, rentals and shop 'from €99' ads; kids' bikes are always skipped. Rule keys: see kinds/base.py match() plus has_gears (true = 3+ gears or 'versnellingen' stated), clean (true = no damage or repair mentioned) and good_parts (true = 105/Ultegra/GRX/Rival/Deore… or carbon). frame_cm: [min, max] limits sizes for the rider (listings with an unknown size still notify).",
+ "_help": "Bikes (Marktplaats > Fietsen en Brommers), newest page per center: city / omafiets / hybrid (447 dames, 453 heren, 461 omafietsen, 454/448 sport- en toerfietsen), road 464 (gravel by text), MTB 460, e-bikes 451. Parsing in kinds/bike.py: type, electric (+ mid/hub motor), brand and tier (top / mid / budget), frame size (frame_cm), gears, wheel size, groupset, carbon, damage, no key. Kind-wide: none skips wanted ads, rentals and shop 'from €99' ads; kids' bikes are always skipped. Rule keys: see kinds/base.py match() plus has_gears (true = 3+ gears or 'versnellingen' stated), clean (true = no damage or repair mentioned) and good_parts (true = 105/Ultegra/GRX/Rival/Deore… or carbon). frame_cm: {type: [min, max]} frame sizes in cm that fit the rider (1.83 m: city 56–62, road 54–60, gravel 54–59, MTB 46–53 ≈ L/XL); a listing notifies when its size or its Marktplaats range overlaps, or when the size is unknown.",
  "label": "Bike",
  "plural": "bikes",
  "icon": "bike",
@@ -23,7 +23,33 @@
   "max_price": 600
  },
  "none": "\\b(gezocht|gevraagd|ruilen|inkoop|wij kopen|te huur|verhuur|huurfiets|lease|spartamet|kortingscode)\\b|(fietsen|prijzen) vanaf|vanaf ?€? ?\\d+ ?euro|ruim aanbod|op voorraad|korting ?code|\\b(raceframe|frameset|alleen (het )?frame|los frame)\\b",
- "frame_cm": null,
+ "frame_cm": {
+  "_rider": "1.83 m",
+  "city": [
+   56,
+   62
+  ],
+  "oma": [
+   56,
+   62
+  ],
+  "hybrid": [
+   56,
+   62
+  ],
+  "race": [
+   54,
+   60
+  ],
+  "gravel": [
+   54,
+   59
+  ],
+  "mtb": [
+   46,
+   53
+  ]
+ },
  "value": {
   "age_rate": 0.9,
   "age_floor": 0.2,
