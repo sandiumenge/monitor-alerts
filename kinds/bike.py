@@ -57,7 +57,13 @@ DAMAGE_EN = [(re.compile(a, re.I), b, c) for a, b, c in [
     (r"versnelling\w* (moet|werkt|doet|is|zijn|slaat|loopt)\w*", "gears need adjusting", LIGHT),
     (r"opknap\w*|onderhoud nodig|moet gemaakt|beetje aandacht|kleine reparatie", "needs a service", LIGHT),
     (r"frame (is )?(gebroken|gescheurd|krom|kapot)|scheur in (het )?frame|cracked frame", "broken frame", HEAVY),
-    (r"accu (is )?(defect|kapot|leeg|dood|stuk)|accu werkt niet|zonder accu|geen accu|battery (dead|broken)",
+    (r"\b(accu|batterij)('?s)? (is |zijn |werkt |werken |doet |doen )?(het )?"
+     r"(niet (meer )?(goed|oké|ok|optimaal|in orde|opladen|laden)|niet meer|defect|kapot|leeg|dood|stuk|slecht|"
+     r"versleten|zwak|op\b|aan vervanging toe|moet (worden )?vervangen|vervangen worden|houdt (het )?niet|"
+     r"gaat niet (meer )?lang|laadt niet|ontbreekt|gestolen|kwijt|weg\b)|"
+     r"(accu|batterij) werkt niet|(zonder|geen|exclusief|excl\.?) (de )?(accu|batterij)|"
+     r"(nieuwe|andere) (accu|batterij) (nodig|nodig hebben|vereist)|"
+     r"battery (is )?(dead|broken|not working|no good|needs replacing|missing)|no battery|without (a |the )?battery",
      "battery dead / missing", HEAVY),
     (r"motor (is )?(defect|kapot|stuk)|motor werkt niet", "motor broken", HEAVY),
     (r"voor onderdelen|for parts|\bdefect\b|werkt niet|\bkapot\b|\bstuk\b", "broken / for parts", HEAVY),
@@ -250,7 +256,10 @@ class Kind(Base):
         if r.get("no_key"):
             out.append("🚩 No key/lock mentioned: ask for the receipt")
         if r.get("electric"):
-            out.append("🔋 Ask battery age and range (new €400–700)")
+            dead = "battery dead / missing" in (r.get("damage") or "") or \
+                re.search(r"batter|accu", (r.get("ai") or {}).get("defects") or "", re.I)
+            out.append("🔋 Battery dead or missing: a new one costs €400–700" if dead
+                       else "🔋 Ask battery age and range (new €400–700)")
         if RISKY.search(r.get("brand") or "") and r.get("electric"):
             out.append("🚩 VanMoof/Cowboy: check it unlocks and the app works")
         return out

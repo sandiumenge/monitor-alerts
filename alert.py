@@ -289,7 +289,9 @@ def verify_hits(cfg, s, hits, K):
 
 
 # ---------------------------------------------------------------- AI second opinion (ai.py, DeepSeek)
-def ai_budget(cfg, s):
+def ai_budget(cfg, s, hits=0):
+    """How many listings the AI may check this run: every hit (they are about to be pushed, so they always get
+    checked while the day budget lasts) and 'not sure' listings up to max_per_run in total."""
     a = cfg.get("ai") or {}
     if not a.get("enabled", True) or not ai.key():
         return 0
@@ -298,7 +300,7 @@ def ai_budget(cfg, s):
     if d.get("date") != day:
         d.clear()
         d.update(date=day, n=0)
-    return max(0, min(a.get("max_per_run", 6), a.get("max_per_day", 150) - d["n"]))
+    return max(0, min(max(a.get("max_per_run", 6), hits), a.get("max_per_day", 150) - d["n"]))
 
 
 def ai_pass(cfg, s, hits, unsure, K):
@@ -306,7 +308,7 @@ def ai_pass(cfg, s, hits, unsure, K):
     (rule, listing, tag) to notify: tag '' = rule confirmed, '❓' = still not sure (notified anyway, the user prefers
     one push too many over a miss). 'Not sure' listings that the AI shows do not fit are dropped quietly."""
     todo = [("hit", ru, r) for ru, r in hits] + [("unsure", ru, r) for ru, r in unsure]
-    n = ai_budget(cfg, s)
+    n = ai_budget(cfg, s, len(hits))
     asked = todo[:n]
     answers = []
     if asked:
