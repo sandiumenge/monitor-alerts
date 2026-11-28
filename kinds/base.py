@@ -286,6 +286,10 @@ class Kind:
     def quality_dot(self, f, r):
         return ORANGE
 
+    def notes(self, r):
+        """Extra push lines right under the damage line (warnings such as "no key: ask for the receipt")."""
+        return []
+
     def summary_cols(self, r):
         """[(header, value)] for the GitHub run summary table."""
         return []

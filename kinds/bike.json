@@ -1,0 +1,110 @@
+{
+ "_help": "Bikes (Marktplaats > Fietsen en Brommers), newest page per center: city / omafiets / hybrid (447 dames, 453 heren, 461 omafietsen, 454/448 sport- en toerfietsen), road 464 (gravel by text), MTB 460, e-bikes 451. Parsing in kinds/bike.py: type, electric (+ mid/hub motor), brand and tier (top / mid / budget), frame size (frame_cm), gears, wheel size, groupset, carbon, damage, no key. Kind-wide: none skips wanted ads, rentals and shop 'from €99' ads; kids' bikes are always skipped. Rule keys: see kinds/base.py match() plus has_gears (true = 3+ gears or 'versnellingen' stated), clean (true = no damage or repair mentioned) and good_parts (true = 105/Ultegra/GRX/Rival/Deore… or carbon). frame_cm: [min, max] limits sizes for the rider (listings with an unknown size still notify).",
+ "label": "Bike",
+ "plural": "bikes",
+ "icon": "bike",
+ "topic": "bike",
+ "ai_product": "bicycle",
+ "order": 3,
+ "url_hint": "/fietsen-en-brommers/",
+ "enabled": true,
+ "search": {
+  "l1": 445,
+  "l2": [
+   447,
+   453,
+   461,
+   454,
+   448,
+   464,
+   460,
+   451
+  ],
+  "max_price": 600
+ },
+ "none": "\\b(gezocht|gevraagd|ruilen|inkoop|wij kopen|te huur|verhuur|huurfiets|lease|spartamet|kortingscode)\\b|(fietsen|prijzen) vanaf|vanaf ?€? ?\\d+ ?euro|ruim aanbod|op voorraad|korting ?code|\\b(raceframe|frameset|alleen (het )?frame|los frame)\\b",
+ "frame_cm": null,
+ "value": {
+  "age_rate": 0.9,
+  "age_floor": 0.2,
+  "year_default": 2018
+ },
+ "ai_fields": "\"type\": \"city\"|\"oma\"|\"hybrid\"|\"race\"|\"gravel\"|\"mtb\"|null, \"electric\": bool|null, \"frame_cm\": number|null, \"wheel_inch\": number|null, \"gears\": int|null, \"year\": int|null",
+ "ai_damage": "damage = light for things a bike shop fixes cheaply (flat tyre, rust spots, brakes or gears to adjust, no lights, a service), heavy for a broken or bent frame, a dead or missing e-bike battery, a broken motor or not working. Use Dutch new prices (Gazelle, Batavus, Sparta, Cortina city bikes are sold new for €600–1000). ",
+ "rules": [
+  {
+   "name": "Bici de ciudad buena con marchas",
+   "type": [
+    "city",
+    "oma",
+    "hybrid"
+   ],
+   "tier": [
+    "top"
+   ],
+   "has_gears": true,
+   "not_electric": [
+    true
+   ],
+   "max_price": 90
+  },
+  {
+   "name": "Bici de ciudad buena, casi regalada",
+   "type": [
+    "city",
+    "oma",
+    "hybrid"
+   ],
+   "tier": [
+    "top"
+   ],
+   "clean": true,
+   "not_electric": [
+    true
+   ],
+   "max_price": 50
+  },
+  {
+   "name": "Gravel chollo",
+   "type": [
+    "gravel"
+   ],
+   "not_electric": [
+    true
+   ],
+   "max_price": 450
+  },
+  {
+   "name": "Carretera chollo (105/Ultegra/carbono)",
+   "type": [
+    "race"
+   ],
+   "good_parts": true,
+   "not_electric": [
+    true
+   ],
+   "max_price": 300
+  },
+  {
+   "name": "MTB chollo",
+   "type": [
+    "mtb"
+   ],
+   "tier": [
+    "top"
+   ],
+   "not_electric": [
+    true
+   ],
+   "max_price": 120
+  },
+  {
+   "name": "E-bike chollo",
+   "electric": true,
+   "tier": [
+    "top"
+   ],
+   "max_price": 300
+  }
+ ]
+}

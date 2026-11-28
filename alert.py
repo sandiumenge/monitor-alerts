@@ -189,7 +189,7 @@ def finish(r, tag, K):
         a = K.UNSURE
     elif tag:
         a = (a + "\n" if a else "") + "❓ The AI is not fully sure: have a look"
-    lines = [dmg, bids(r), spec_line(f, K, r), price_line(r, K, sev), where(r), a]
+    lines = [dmg, *K.notes(r), bids(r), spec_line(f, K, r), price_line(r, K, sev), where(r), a]
     return title, "\n".join(x for x in lines if x)
 
 
@@ -474,7 +474,7 @@ def cmd_run(args):
         if t.hour >= cfg.get("heartbeat_hour", 21) and s.get("heartbeat") != day and cfg.get("heartbeat", True) and ks:
             per = " · ".join(f"{K.plural}: {d.get(K.name + '_new', 0)} new, {d.get(K.name + '_alerts', 0)} alerts"
                              for K in ks)
-            notify.ntfy(cfg["topics"].get(ks[0].name), "✅ " + " and ".join(K.label for K in ks) + " alerts running",
+            notify.ntfy(cfg["topics"].get(ks[0].name), "✅ " + " and ".join([", ".join(K.label for K in ks[:-1]), ks[-1].label] if len(ks) > 1 else [ks[0].label]) + " alerts running",
                         f"Today: {d['checks']} checks · {per} · AI: {d.get('ai', 0)} lookups.", "", priority=2, tag=None)
             s["heartbeat"] = day
         summary(cfg, runs, s)
