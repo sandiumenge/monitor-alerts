@@ -14,7 +14,7 @@ TOP = r"gazelle|batavus|sparta|cortina|koga|azor|workcycles|achielle|fongers|gia
       r"scott|merida|canyon|bianchi|ridley|focus|stevens|santos|riese|rose|orbea|bmc|pinarello|colnago|bulls|" \
       r"stromer|riese ?& ?m(ü|u)ller|moustache|qwic|urban arrow|veloretti|pointer|raleigh|look|wilier|eddy merckx|merckx|" \
       r"lapierre|ktm|felt|fuji|boardman|cerv(e|é)lo|de rosa|gios|principia|koga miyata|cinelli|ribble|kona|marin"
-MID = r"sensa|jan janssen|vision|peugeot|carrera|motobecane|union|brik|rih|vogue|multicycle|kalkhoff|puch|bsp|hollandia|ampler|amslod|babboe|decathlon|btwin|b'twin|" \
+MID = r"sensa|jan janssen|vision|peugeot|carrera|motobecane|union|brik|rih|vogue|multi ?cycle|kalkhoff|puch|bsp|hollandia|ampler|amslod|babboe|decathlon|btwin|b'twin|" \
       r"triban|rockrider|elops|van ?moof|cowboy"
 BUDGET = r"altec|popal|nogan|mbm|cortini|freedom|crown|qeridoo|dutchid|bikefun|bike fun|amigo|pacific|norta|" \
          r"lifeline|supersuper|huffy"
@@ -294,8 +294,10 @@ class Kind(Base):
             q -= 0.5
             cons.append("size not stated")
         q = max(0.0, min(10.0, q))
-        p = r.get("price")
-        pts = [tuple(x) for x in sc.get("price_points", [[35, 10], [50, 8.5], [75, 6], [100, 3.5], [130, 0.5], [150, 0]])]
+        p = max(r.get("price") or 0, r.get("top_bid") or 0) or None  # bids above the asking price are the real price
+        if r.get("top_bid") and p == r["top_bid"] and p > (r.get("price") or 0):
+            cons.append(f"bids at €{p:.0f}")
+        pts =[tuple(x) for x in sc.get("price_points", [[35, 10], [50, 8.5], [75, 6], [100, 3.5], [130, 0.5], [150, 0]])]
         pr = 10.0 if r.get("ptype") == "FREE" else ramp(p / price_factor, pts) if p else 0.0
         w = sc.get("bike_weight", 0.55)
         total = round(w * q + (1 - w) * pr, 1)
