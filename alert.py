@@ -178,7 +178,7 @@ def finish(r, tag, K):
     f = K.facts(r)
     p = r.get("price")
     price = f"€{p:.0f}" if p else "free" if r.get("ptype") == "FREE" else "no price"
-    head = f"{prices.tag(PRICE_REF, r, K, sev) or 'P?'} · {price} · "
+    head = f"{K.title_tag(r) or prices.tag(PRICE_REF, r, K, sev) or 'P?'} · {price} · "
     room = TITLE_W - width(head) - (3 if tag else 0)  # ' ❓'
     title = head + headline(f, K, r, room)
     dmg = damage_line(r, K, sev) if sev else ""
@@ -332,6 +332,10 @@ def ai_pass(cfg, s, hits, unsure, K):
             if not ru2 and K.severity(r2) == "heavy":  # the AI found heavy damage: must cost ≤ 50 % of the limit
                 s["alerted"][r["id"]] = {"at": now(), "skipped": "heavy damage over the 50 % limit", "rule": ru["name"]}
                 log(f"SKIP heavy [{ru['name']}] {r['id']} {r.get('title')!r}: {(a or {}).get('defects')}")
+                continue
+            if not ru2 and a and K.ai_veto(cfg, r2):
+                s["alerted"][r["id"]] = {"at": now(), "skipped": "no longer matches after the AI check", "rule": ru["name"]}
+                log(f"AI-NO [{ru['name']}] {r['id']} {r.get('title')!r}: {K.title_tag(r2)} {(a or {}).get('note')}")
                 continue
             out.append((ru2 or ru, r2, "" if ru2 or not a else "❓"))
             continue

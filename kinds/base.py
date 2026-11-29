@@ -315,3 +315,11 @@ class Kind:
 
     def ai_apply_extra(self, r, a):
         return r
+
+    def ai_veto(self, cfg, r):
+        """True: a hit that no longer matches once the AI answered is dropped (default: sent anyway, marked ❓)."""
+        return False
+
+    def title_tag(self, r):
+        """Push title prefix instead of the market percentile ('P93'); '' = use the percentile."""
+        return ""
