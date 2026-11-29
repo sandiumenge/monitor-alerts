@@ -146,6 +146,14 @@ def extras_of(t):
     return out
 
 
+def prices_eff(r):
+    """Asking price, or the highest bid when it is above it (as prices.eff_price; FREE = 0)."""
+    p = r.get("price")
+    if p is None:
+        return 0 if r.get("ptype") == "FREE" else None
+    return max(p, r.get("top_bid") or 0)
+
+
 def ramp(x, pts):
     """Piecewise-linear value of x through the (x, y) points."""
     if x <= pts[0][0]:
@@ -335,8 +343,20 @@ class Kind(Base):
         """After the AI looked (photos, size, condition) a listing that no longer matches is dropped, not sent as ❓."""
         return True
 
-    def title_tag(self, r):
-        return f"{r['score']:.1f}/10" if r.get("score") is not None else ""
+    # percentile: P90 = better for the rider (score()) than 90 % of the city bikes up to the search's max price
+    ref_key = "bike_fit"
+    OWN_REF = True
+
+    def in_ref(self, r):
+        p = prices_eff(r)
+        return (r.get("type") in ("city", "oma", "hybrid") and not r.get("electric") and p is not None
+                and p <= (self.cfg.get("search") or {}).get("max_price", 150))
+
+    def ref_entry(self, r):
+        return [self.score(r)[0]] if self.in_ref(r) else None
+
+    def value_score(self, r, sev=None):
+        return r["score"] if r.get("score") is not None else self.score(r)[0]
 
     def classify_damage(self, r):
         heavy = {e for _, e, lv in DAMAGE_EN if lv == HEAVY}
@@ -367,8 +387,9 @@ class Kind(Base):
 
     def usable_ref(self, r):
         p = r.get("price")
+        # damaged bikes stay in: the score already marks them down, and they are part of what is on offer
         return bool(p and p >= 10 and (r.get("ptype") or "") not in ("SEE_DESCRIPTION", "RESERVED")
-                    and not r.get("damage") and self.prefilter({}, r, True))
+                    and self.prefilter({}, r, True))
 
     # ---------------------------------------------------------------- push layout
     def facts(self, r):
@@ -405,7 +426,6 @@ class Kind(Base):
     def notes(self, r):
         out = []
         if r.get("score") is not None:
-            out.append(f"📊 Bike {r['score_bike']:.0f}/10 · price {r['score_price']:.0f}/10")
             if r.get("pros"):
                 out.append("👍 " + " · ".join(r["pros"]))
             if r.get("cons"):

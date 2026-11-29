@@ -430,6 +430,8 @@ def cmd_run(args):
     s.pop("price_hist", None)  # old formats ([price, new] pairs)
     s.pop("value_hist", None)
     hist = s.setdefault("value_ref", {})
+    for g in set(hist) - {k.ref_key for k in KINDS.values()}:  # e.g. bikes' old value-for-money entries
+        hist.pop(g)
     parsed = {K.name: [K.parse(r) for r in raw[K.name]] for K in ks}
     for K in ks:  # every listing seen grows the reference for the percentile
         for r in parsed[K.name]:

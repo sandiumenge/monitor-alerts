@@ -105,6 +105,9 @@ def score(price, fair_v, trip_eur):
 
 
 def listing_score(r, kind, sev=None):
+    v = K(kind).value_score(r, sev)
+    if v is not None:
+        return v
     f, p = fair(r, kind, sev), eff_price(r)
     if not f or p is None:
         return None
@@ -114,22 +117,28 @@ def listing_score(r, kind, sev=None):
 def add(ref, r, kind):
     """Reference entry [price, fair value, km to the public search center] (never a personal distance)."""
     k = K(kind)
-    f = fair(r, k)
-    if f and k.usable_ref(r):
-        ref.setdefault(k.name, {})[r["id"]] = [eff_price(r), round(f, 1), r.get("km") or 0]
+    if not k.usable_ref(r):
+        return
+    e = k.ref_entry(r)
+    if e is None and not k.OWN_REF and (f := fair(r, k)):
+        e = [eff_price(r), round(f, 1), r.get("km") or 0]
+    if e is not None:
+        ref.setdefault(k.ref_key, {})[r["id"]] = e
 
 
 def load(extra=None):
     ref = json.loads(REF_P.read_text(encoding="utf-8")) if REF_P.exists() else {}
     for k, d in (extra or {}).items():
         ref.setdefault(k, {}).update(d)
-    return {k: sorted(score(e[0], e[1], trip(e[2])) for e in v.values() if len(e) == 3 and e[1] > 0)
+    # [price, fair, km] → value-for-money score; [score] → a kind's own score (Kind.ref_entry)
+    return {k: sorted(score(e[0], e[1], trip(e[2])) if len(e) == 3 else e[0]
+                      for e in v.values() if len(e) == 1 or (len(e) == 3 and e[1] > 0))
             for k, v in ref.items()}
 
 
 def percentile(ref, r, kind, sev=None):
     s = listing_score(r, kind, sev)
-    scores = ref.get(K(kind).name) or []
+    scores = ref.get(K(kind).ref_key) or []
     if s is None or len(scores) < MIN_N:
         return None
     lo = sum(1 for x in scores if x < s) + 0.5 * sum(1 for x in scores if x == s)
