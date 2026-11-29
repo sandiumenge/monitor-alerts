@@ -28,8 +28,7 @@ GRAVEL = re.compile(r"gravel|cyclocross|\bcx\b|\bgrx\b|allroad", re.I)
 VINTAGE = re.compile(r"vintage|retro|klassiek|jaren ?[6-9]0|\b19[5-9]\d\b|stalen? (frame|racefiets)|\bstaal\b", re.I)
 GOOD_GROUP = re.compile(r"\b(105|ultegra|dura.?ace|grx ?[468]\d\d|rival|force|red ?axs|deore|slx|xt|gx|x01)\b", re.I)
 CARBON = re.compile(r"\bcarbon\b(?! ?(voor)?vork| fork| zadelpen| stuur| wielen| wheels)", re.I)  # not just a carbon fork
-KIDS = re.compile(r"kinderfiets|jongensfiets|meisjesfiets|loopfiets|driewieler|\b(12|14|16|18|20|22|24) ?(inch|\"|”|'')|"
-                  r"\b\d{1,2} ?(-|tot|t/m) ?\d{1,2} jaar\b", re.I)
+KIDS = re.compile(r"kinderfiets|jongensfiets|meisjesfiets|loopfiets|driewieler|\b(12|14|16|18|20|22|24) ?(inch|\"|”|'')", re.I)
 WHEEL = re.compile(r"\b(20|24|26|27[.,]5|28|29) ?(inch|\"|”|''|er\b)", re.I)
 FRAME = re.compile(r"(?:frame ?(?:maat|hoogte|grootte)?|framemaat|maat|size)\s*:?\s*(\d{2})(?:[.,]\d)?\s*(?:cm)?\b|"
                    r"\b(\d{2})\s*cm\s*(?:frame|framemaat)|\bframe\s*(\d{2})\b", re.I)
@@ -44,20 +43,6 @@ HUB_MOTOR = re.compile(r"voorwielmotor|naafmotor|achterwielmotor|voormotor|hub ?
 # no key / lock or "must go today" at a very low price: ask for the purchase receipt (buying a stolen bike is heling)
 NO_KEY = re.compile(r"zonder (sleutel|slot)|geen (sleutel|slot)|sleutel (kwijt|weg)|slot (is )?(kapot|stuk)|"
                     r"no key|without key", re.I)
-
-# rider height in the text: "geschikt voor 1.75 tot 1.90 m", "lengte 1,80-1,95", "voor iemand van 1.85"
-HEIGHT_RNG = re.compile(r"\b(1[.,][5-9]\d|1[5-9]\d)\s*(?:m|meter|cm)?\s*(?:-|–|tot|t/m|à|a|to)\s*(1[.,][5-9]\d|1[5-9]\d|2[.,]0\d)\b", re.I)
-HEIGHT_ONE = re.compile(r"(?:lengte|geschikt voor|iemand van|persoon van|for|lang)\D{0,12}(1[.,][5-9]\d|1[5-9]\d)\b", re.I)
-# extras that matter for getting around: (regex, label, points)
-EXTRAS = [(re.compile(a, re.I), b, c) for a, b, c in [
-    (r"bagagedrager|achterdrager|rear rack|\brack\b", "rack", 0.4),
-    (r"\bkrat\b|fietskrat|voordrager|voorrek|voorkrat|fietsmand|\bmand(je)?\b|basket|\bcrate\b|front rack", "front crate", 0.5),
-    (r"fietstas\w*|dubbele tas\w*|\btassen\b|panniers?", "bags", 0.4),
-    (r"\b(art|axa|abus)\b|ringslot|kettingslot|\bslot\b|\block\b", "lock", 0.4),
-    (r"verlichting|dynamo|\blampjes\b|\blights\b|naafdynamo", "lights", 0.3),
-    (r"handrem\w*|hand ?brakes?|rollerbrake\w*|v-?brakes?|schijfrem\w*", "hand brakes", 0.3),
-]]
-TOO_SMALL_TXT = re.compile(r"\b(kleine?|small|petite)\b.{0,15}\b(maat|frame|fiets)\b|\bvoor (kleine|korte) (mensen|personen)", re.I)
 
 LIGHT = "light"
 HEAVY = "heavy"
@@ -120,50 +105,6 @@ def frame_of(r, typ):
     return None, "", None, None
 
 
-def height_of(t):
-    """(lo, hi) rider height in cm the seller says the bike fits, or None."""
-    def cm(x):
-        x = x.replace(",", ".")
-        return round(float(x) * 100) if "." in x else int(x)
-    if m := HEIGHT_RNG.search(t):
-        lo, hi = cm(m.group(1)), cm(m.group(2))
-        if 150 <= lo < hi <= 205:
-            return lo, hi
-    if m := HEIGHT_ONE.search(t):
-        h = cm(m.group(1))
-        if 150 <= h <= 205:
-            return h - 5, h + 5
-    return None
-
-
-def extras_of(t):
-    out = []
-    for rx, lab, pts in EXTRAS:
-        for m in rx.finditer(t):
-            if not db.NEG.search(t[max(0, m.start() - 25):m.start()]):
-                out.append((lab, pts))
-                break
-    return out
-
-
-def prices_eff(r):
-    """Asking price, or the highest bid when it is above it (as prices.eff_price; FREE = 0)."""
-    p = r.get("price")
-    if p is None:
-        return 0 if r.get("ptype") == "FREE" else None
-    return max(p, r.get("top_bid") or 0)
-
-
-def ramp(x, pts):
-    """Piecewise-linear value of x through the (x, y) points."""
-    if x <= pts[0][0]:
-        return pts[0][1]
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        if x <= x1:
-            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-    return pts[-1][1]
-
-
 def gears_of(r):
     t = f"{r.get('title') or ''} {r.get('desc') or ''}"
     if ONE_SPEED.search(t):
@@ -181,7 +122,7 @@ def gears_of(r):
 class Kind(Base):
     DAMAGE_EN = DAMAGE_EN
     UNSURE = "❓ Type or size unknown and could not be checked"
-    AI_COPY = ("type", "frame_cm", "wheel_inch", "gears", "electric", "year", "looks")
+    AI_COPY = ("type", "frame_cm", "wheel_inch", "gears", "electric", "year")
 
     # ---------------------------------------------------------------- parsing
     def parse(self, r):
@@ -217,99 +158,7 @@ class Kind(Base):
                     found.append(en)
                     break
         r["damage"] = ", ".join(found) or None
-        r["height"] = height_of(t)
-        r["extras"] = extras_of(t)
-        r["small_txt"] = bool(TOO_SMALL_TXT.search(t))
         return r
-
-    # ---------------------------------------------------------------- commuter score
-    def fit(self, r):
-        """'yes' (size known and right), 'range' (Marktplaats range that only partly fits), 'unknown' or 'no'."""
-        lim = (self.cfg.get("frame_cm") or {}).get(r.get("type") or "city")
-        h = r.get("height")
-        rider = (self.cfg.get("score") or {}).get("rider_cm", 183)
-        if h and not (h[0] - 3 <= rider <= h[1] + 3):
-            return "no"
-        lo, hi = r.get("frame_lo"), r.get("frame_hi")
-        if lim and lo:
-            if not (lo <= lim[1] and hi >= lim[0] + 1):  # "53 tot 56" is too small, "53 tot 57" may fit
-                return "no"
-            return "yes" if lo >= lim[0] or lo == hi else "range"
-        if h:
-            return "yes"
-        return "no" if r.get("small_txt") else "unknown"
-
-    def score(self, r, price_factor=1.0):
-        """(total 0–10, bike 0–10, price 0–10, pros, cons) for a cheap bike to get around Amsterdam.
-        Bike (0–10): brand top 3 / mid 2 / unknown 1.2 / budget 0.3; gears 7+ 2, 3–6 1.5, 'versnellingen' 1.3,
-        unknown 0.6, single speed 0; condition 0–2.5 (AI photo rating 1–5, else Marktplaats condition), −0.7 per
-        light fault, −3 heavy; extras (rack, crate, bags, lock, lights, hand brakes) up to 1.5; size +1 known right,
-        +0.3 range or men's bike, −0.5 unknown. Price (0–10) on price ÷ price_factor (Utrecht counts dearer):
-        ≤€35 10, €50 8.5, €75 6, €100 3.5, €130 0.5. Total = 55 % bike + 45 % price."""
-        sc = self.cfg.get("score") or {}
-        pros, cons = [], []
-        tier = r.get("tier")
-        q = {"top": 3, "mid": 2, "budget": 0.3}.get(tier, 1.2)
-        if tier == "top":
-            pros.append("good brand")
-        elif tier == "budget":
-            cons.append("cheap brand")
-        g = r.get("gears")
-        if g is True:
-            q += 1.3
-            pros.append("gears")
-        elif isinstance(g, int) and g >= 7:
-            q += 2
-            pros.append(f"{g} gears")
-        elif isinstance(g, int) and g >= 3:
-            q += 1.5
-            pros.append(f"{g} gears")
-        elif g == 1:
-            cons.append("no gears")
-        else:
-            q += 0.6
-            cons.append("gears ?")
-        looks = (r.get("ai") or {}).get("looks") or r.get("looks")
-        cond = r.get("cond") or ""
-        if isinstance(looks, (int, float)) and 1 <= looks <= 5:
-            q += (looks - 1) / 4 * 2.5
-            (pros if looks >= 4 else cons if looks <= 2 else []).append(
-                {5: "looks like new", 4: "looks good", 2: "looks worn", 1: "looks bad"}.get(round(looks), ""))
-        else:
-            q += {"Nieuw": 2.5, "Zo goed als nieuw": 2.2}.get(cond, 1.2)
-            if cond in ("Nieuw", "Zo goed als nieuw"):
-                pros.append("like new")
-        sev = self.severity(r)
-        if sev == "heavy":
-            q -= 3
-            cons.append("broken")
-        elif sev == "light":
-            n = len([x for x in (r.get("damage") or "").split(", ") if x]) or 1
-            q -= min(1.5, 0.7 * n)
-            cons.append("needs fixing")
-        ex = r.get("extras") or []
-        q += min(1.5, sum(p for _, p in ex))
-        if ex:
-            pros.append(", ".join(lab for lab, _ in ex if lab not in ("lights", "hand brakes")) or ex[0][0])
-        fit = self.fit(r)
-        if fit == "yes":
-            q += 1
-            pros.append("your size")
-        elif fit == "range" or (fit == "unknown" and r.get("cat") == 453):
-            q += 0.3
-            cons.append("check size" if fit == "range" else "size ? (men's)")
-        else:
-            q -= 0.5
-            cons.append("size not stated")
-        q = max(0.0, min(10.0, q))
-        p = max(r.get("price") or 0, r.get("top_bid") or 0) or None  # bids above the asking price are the real price
-        if r.get("top_bid") and p == r["top_bid"] and p > (r.get("price") or 0):
-            cons.append(f"bids at €{p:.0f}")
-        pts =[tuple(x) for x in sc.get("price_points", [[35, 10], [50, 8.5], [75, 6], [100, 3.5], [130, 0.5], [150, 0]])]
-        pr = 10.0 if r.get("ptype") == "FREE" else ramp(p / price_factor, pts) if p else 0.0
-        w = sc.get("bike_weight", 0.55)
-        total = round(w * q + (1 - w) * pr, 1)
-        return total, round(q, 1), round(pr, 1), [x for x in pros if x], [x for x in cons if x]
 
     # ---------------------------------------------------------------- rules
     def prefilter(self, cfg, r, warn):
@@ -327,36 +176,19 @@ class Kind(Base):
             return not value or bool(r.get("groupset") or r.get("carbon"))
         if key == "clean":
             return not value or not r.get("damage")
-        if key == "min_score":
-            return (r.get("score") or 0) >= value
-        if key == "fits":
-            return not value or self.fit(r) != "no"
         return None
 
     def first_rule(self, cfg, r):
-        """Scores the listing for the rider first (score(); Utrecht and heavy damage count as dearer), then the rules
-        (kinds/bike.json: fits = frame or rider height not too small/big, min_score)."""
-        r["score"], r["score_bike"], r["score_price"], r["pros"], r["cons"] = self.score(r, self.price_factor(cfg, r))
+        """Frame size for the rider (kinds/bike.json frame_cm: {type: [min, max]}): the listing's size (or its
+        Marktplaats range) must reach at least 1 cm into the limits ('53 tot 56' is too small, '53 tot 57' may fit);
+        an unknown size only passes for men's bikes (453 herenfietsen: usually 57 cm or more)."""
+        lim = (self.cfg.get("frame_cm") or {}).get(r.get("type") or "city")
+        lo, hi = r.get("frame_lo"), r.get("frame_hi")
+        if lim and lo and not (lo <= lim[1] and hi >= lim[0] + 1):
+            return None
+        if lim and not lo and r.get("cat") != 453:
+            return None
         return super().first_rule(cfg, r)
-
-    def ai_veto(self, cfg, r):
-        """After the AI looked (photos, size, condition) a listing that no longer matches is dropped, not sent as ❓."""
-        return True
-
-    # percentile: P90 = better for the rider (score()) than 90 % of the city bikes up to the search's max price
-    ref_key = "bike_fit"
-    OWN_REF = True
-
-    def in_ref(self, r):
-        p = prices_eff(r)
-        return (r.get("type") in ("city", "oma", "hybrid") and not r.get("electric") and p is not None
-                and p <= (self.cfg.get("search") or {}).get("max_price", 150))
-
-    def ref_entry(self, r):
-        return [self.score(r)[0]] if self.in_ref(r) else None
-
-    def value_score(self, r, sev=None):
-        return r["score"] if r.get("score") is not None else self.score(r)[0]
 
     def classify_damage(self, r):
         heavy = {e for _, e, lv in DAMAGE_EN if lv == HEAVY}
@@ -387,9 +219,8 @@ class Kind(Base):
 
     def usable_ref(self, r):
         p = r.get("price")
-        # damaged bikes stay in: the score already marks them down, and they are part of what is on offer
         return bool(p and p >= 10 and (r.get("ptype") or "") not in ("SEE_DESCRIPTION", "RESERVED")
-                    and self.prefilter({}, r, True))
+                    and not r.get("damage") and self.prefilter({}, r, True))
 
     # ---------------------------------------------------------------- push layout
     def facts(self, r):
@@ -425,11 +256,6 @@ class Kind(Base):
 
     def notes(self, r):
         out = []
-        if r.get("score") is not None:
-            if r.get("pros"):
-                out.append("👍 " + " · ".join(r["pros"]))
-            if r.get("cons"):
-                out.append("👎 " + " · ".join(r["cons"]))
         if r.get("no_key"):
             out.append("🚩 No key/lock mentioned: ask for the receipt")
         if r.get("electric"):
@@ -442,8 +268,7 @@ class Kind(Base):
         return out
 
     def summary_cols(self, r):
-        return [("Nota", f"{r['score']:.1f}" if r.get("score") is not None else "?"),
-                ("Tipo", ("e-" if r.get("electric") else "") + TYPE_EN.get(r.get("type"), "?")),
+        return [("Tipo", ("e-" if r.get("electric") else "") + TYPE_EN.get(r.get("type"), "?")),
                 ("Cuadro", r.get("frame_s") or "?")]
 
     def sample(self):

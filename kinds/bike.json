@@ -1,5 +1,5 @@
 {
- "_help": "Cheap bikes to get around Amsterdam (supermarket, work, rides up to ~1 h): Marktplaats > Fietsen en Brommers, newest page per center of 447 dames, 453 heren, 461 omafietsen, 454/448 sport- en toerfietsen, up to €150. Parsing in kinds/bike.py: type, brand tier, frame size, rider height ('geschikt voor 1.75–1.90'), gears, extras (rack, crate, bags, lock, lights, hand brakes), condition, damage. Every listing gets a score 0–10 (Kind.score: 55 % how good the bike is for the rider, 45 % how close the price is to the €50 target; €100 is the soft ceiling); the push title shows it instead of the market percentile. Rule keys: kinds/base.py match() plus min_score, fits (frame or rider height not too small / big; unknown still passes), has_gears, clean, good_parts. frame_cm: {type: [min, max]} frame sizes in cm that fit the rider. score: rider_cm, price_points [[€, points]], bike_weight. none skips wanted ads, rentals and shop ads; kids' bikes and e-bikes are skipped.",
+ "_help": "Cheap bikes to get around Amsterdam (Marktplaats > Fietsen en Brommers), newest page per center up to €150: 447 dames, 453 heren, 461 omafietsen, 454/448 sport- en toerfietsen. Parsing in kinds/bike.py: type, electric (+ mid/hub motor), brand and tier (top / mid / budget), frame size (frame_cm), gears, wheel size, groupset, carbon, damage, no key. Kind-wide: none skips wanted ads, rentals and shop 'from €99' ads; kids' bikes are always skipped. Rule keys: see kinds/base.py match() plus has_gears (true = 3+ gears or 'versnellingen' stated), clean (true = no damage or repair mentioned) and good_parts (true = 105/Ultegra/GRX/Rival/Deore… or carbon). frame_cm: {type: [min, max]} frame sizes in cm that fit the rider (1.83 m: city 56–63); a listing notifies when its size or its Marktplaats range reaches into it; an unknown size only for men's bikes.",
  "label": "Bike",
  "plural": "bikes",
  "icon": "bike",
@@ -33,18 +33,6 @@
   "hybrid": [
    56,
    62
-  ],
-  "race": [
-   54,
-   60
-  ],
-  "gravel": [
-   54,
-   59
-  ],
-  "mtb": [
-   46,
-   53
   ]
  },
  "value": {
@@ -52,52 +40,57 @@
   "age_floor": 0.2,
   "year_default": 2018
  },
- "ai_fields": "\"type\": \"city\"|\"oma\"|\"hybrid\"|\"race\"|\"gravel\"|\"mtb\"|null, \"electric\": bool|null, \"frame_cm\": number|null, \"wheel_inch\": number|null, \"gears\": int|null, \"year\": int|null, \"looks\": 1|2|3|4|5|null",
- "ai_damage": "damage = light for things a bike shop fixes cheaply (flat tyre, rust spots, brakes or gears to adjust, no lights, a service), heavy for a broken or bent frame, a dead or missing e-bike battery, a broken motor or not working. looks = how good the bike looks in the photos (5 like new and clean, 4 well kept, 3 normal used, 2 worn or rusty, 1 bad), null without photos. frame_cm = seat tube size in cm when stated or clearly estimable (a frame for a 1.83 m rider is about 57–61 cm); null if unsure. Use Dutch new prices (Gazelle, Batavus, Sparta, Cortina city bikes are sold new for €600–1000). ",
+ "ai_fields": "\"type\": \"city\"|\"oma\"|\"hybrid\"|\"race\"|\"gravel\"|\"mtb\"|null, \"electric\": bool|null, \"frame_cm\": number|null, \"wheel_inch\": number|null, \"gears\": int|null, \"year\": int|null",
+ "ai_damage": "damage = light for things a bike shop fixes cheaply (flat tyre, rust spots, brakes or gears to adjust, no lights, a service), heavy for a broken or bent frame, a dead or missing e-bike battery, a broken motor or not working. Use Dutch new prices (Gazelle, Batavus, Sparta, Cortina city bikes are sold new for €600–1000). ",
  "rules": [
   {
-   "name": "Bici para moverte por Amsterdam",
+   "name": "Bici de ciudad buena con marchas",
    "type": [
     "city",
     "oma",
     "hybrid"
    ],
+   "tier": [
+    "top"
+   ],
+   "has_gears": true,
    "not_electric": [
     true
    ],
-   "fits": true,
-   "min_score": 6.5,
-   "max_price": 150
+   "max_price": 60
+  },
+  {
+   "name": "Bici de ciudad casi regalada",
+   "type": [
+    "city",
+    "oma",
+    "hybrid"
+   ],
+   "tier": [
+    "top",
+    "mid"
+   ],
+   "not_electric": [
+    true
+   ],
+   "max_price": 40
+  },
+  {
+   "name": "Bici de ciudad muy buena (hasta 100)",
+   "type": [
+    "city",
+    "oma",
+    "hybrid"
+   ],
+   "tier": [
+    "top"
+   ],
+   "min_gears": 7,
+   "clean": true,
+   "not_electric": [
+    true
+   ],
+   "max_price": 100
   }
- ],
- "score": {
-  "rider_cm": 183,
-  "price_points": [
-   [
-    35,
-    10
-   ],
-   [
-    50,
-    8.5
-   ],
-   [
-    75,
-    6
-   ],
-   [
-    100,
-    3.5
-   ],
-   [
-    130,
-    0.5
-   ],
-   [
-    150,
-    0
-   ]
-  ],
-  "bike_weight": 0.55
- }
+ ]
 }

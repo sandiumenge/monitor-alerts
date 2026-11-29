@@ -315,23 +315,3 @@ class Kind:
 
     def ai_apply_extra(self, r, a):
         return r
-
-    def ai_veto(self, cfg, r):
-        """True: a hit that no longer matches once the AI answered is dropped (default: sent anyway, marked ❓)."""
-        return False
-
-    def title_tag(self, r):
-        """Push title prefix instead of the market percentile ('P93'); '' = use the percentile."""
-        return ""
-
-    # percentile (prices.py): by default value for money (price vs fair value); a kind can rank by its own score
-    ref_key = property(lambda self: self.name)  # key of the kind's entries in prices_ref.json / state value_ref
-    OWN_REF = False  # True: only ref_entry() entries (None = listing left out), never [price, fair value, km]
-
-    def ref_entry(self, r):
-        """Reference entry for the percentile, or None to use prices.py's [price, fair value, km]."""
-        return None
-
-    def value_score(self, r, sev=None):
-        """Score the percentile ranks (higher = better), or None to use prices.py's value-for-money score."""
-        return None

@@ -2,8 +2,8 @@
 
 Checks the newest Marktplaats listings around Amsterdam and Utrecht every 10 minutes (GitHub Actions) and sends a
 phone push through ntfy when one matches a rule. What it looks for is a set of *kinds* in `kinds/`: today big
-monitors (≥31"), big TVs (≥50") and cheap bikes for getting around Amsterdam (around €50, frame that fits the
-rider, scored 0–10 in the push title: `kinds/bike.py` `Kind.score`).
+monitors (≥31"), big TVs (≥50") and bikes for getting around Amsterdam (plus road, gravel, MTB and e-bikes
+only when they are steals).
 
 - Kinds: `kinds/<name>.json` holds what to search (Marktplaats category, max price), the rules, labels, push icon
   and topic, and the value model (how fast it loses value). Logic a product needs of its own (parsing sizes,
