@@ -80,6 +80,34 @@ def _tg(method, payload):
         return {"ok": False, "description": type(e).__name__}
 
 
+def _tg_upload(chat, photo_url, caption, extra):
+    """sendPhoto with the image bytes themselves, for when Telegram's servers cannot fetch the Marktplaats URL."""
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN")
+    try:
+        req = urllib.request.Request(photo_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            img = r.read()
+        b = "----tg" + base64.b16encode(os.urandom(8)).decode()
+        fields = {"chat_id": str(chat), "caption": caption, "parse_mode": extra.get("parse_mode", "HTML")}
+        if extra.get("reply_markup"):
+            fields["reply_markup"] = json.dumps(extra["reply_markup"])
+        data = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8")
+                        for k, v in fields.items())
+        data += (f'--{b}\r\nContent-Disposition: form-data; name="photo"; filename="photo.jpg"\r\n'
+                 f"Content-Type: image/jpeg\r\n\r\n").encode() + img + f"\r\n--{b}--\r\n".encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendPhoto", data=data, method="POST",
+                                     headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return {"ok": False, "description": f"HTTP {e.code}"}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "description": type(e).__name__}
+
+
 def telegram(chat, title, body, url="", photo=None, tag=None):
     """Post to a Telegram channel: the listing's photo with the alert as caption (bold title) and an 'Open listing'
     button; plain text when there is no photo or Telegram cannot fetch it. Returns True when posted."""
@@ -95,7 +123,10 @@ def telegram(chat, title, body, url="", photo=None, tag=None):
         j = _tg("sendPhoto", {"chat_id": chat, "photo": photo, "caption": text[:1024], **extra})
         if j and j.get("ok"):
             return True
-        print(f"  telegram photo failed ({(j or {}).get('description')}), sending text")
+        j2 = _tg_upload(chat, photo, text[:1024], extra)  # Telegram could not fetch it: upload the bytes
+        if j2.get("ok"):
+            return True
+        print(f"  telegram photo failed ({(j or {}).get('description')}; upload: {j2.get('description')}), sending text")
     j = _tg("sendMessage", {"chat_id": chat, "text": text[:4096], "link_preview_options": {"is_disabled": True}, **extra})
     if not (j and j.get("ok")):
         print(f"  telegram failed: {(j or {}).get('description')}")

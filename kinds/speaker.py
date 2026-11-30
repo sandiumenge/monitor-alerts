@@ -29,7 +29,9 @@ EXCL = re.compile(
     r"\b(woofers?|tweeters?|midrange|middentoners?|drivers?)\b(?!.*\b(luidsprekers|speakers|boxen)\b)",
     re.I)
 WANTED = re.compile(r"\b(gezocht|gevraagd|ruilen|inkoop)\b", re.I)
-ACTIVE = re.compile(r"\bactie(f|ve)\b|\bactive\b|powered|ingebouwde versterker|studio ?monitor|\bkrk\b|\brokit|yamaha hs|"
+ACTIVE_WORD = re.compile(r"\bactie(f|ve)\b|\bactive\b|powered|ingebouwde versterker|studio ?monitor", re.I)
+PASSIVE = re.compile(r"\bpassie(f|ve)\b|\bpassive\b", re.I)
+ACTIVE = re.compile(r"\bkrk\b|\brokit|yamaha hs|dynaudio bm ?5 ?mk|dynaudio bm ?\d+a\b|"
                     r"jbl (30[5-8]|104|lsr)|\badam\b|genelec|presonus|\beris\b|m-?audio|mackie cr|edifier|audioengine|"
                     r"kanto|klipsch (r-?\d+pm|the fives|the sevens)|fluance ai|ruark|audio pro|"
                     r"kef (lsx|ls50 wireless|egg|x300)|argon (forte|alto)|wireless (speakers?|luidsprekers?)|"
@@ -55,6 +57,29 @@ BUDGET = r"\bsony\b|philips|medion|supertech|superteck|\btrust\b|\blg\b|samsung|
          r"blaupunkt|\bdenver\b|majority|\bauna\b|fenton|vonyx|skytec|sharp|\bjvc\b"
 BRAND_RX = re.compile(rf"({TOP}|{MID}|{BUDGET})", re.I)
 TIERS = [(re.compile(TOP, re.I), "top"), (re.compile(MID, re.I), "mid"), (re.compile(BUDGET, re.I), "budget")]
+ATTR_TYPE = {"Studiomonitor": "active", "Vloerstaande luidspreker": "floor", "Boekenplank luidspreker": "shelf"}
+
+
+def _type_in(s):
+    """Type named in one text: 'actief'/'powered' (unless it also says passive), floorstanding, an active model
+    (KRK, Edifier…), bookshelf; None if it says nothing."""
+    if ACTIVE_WORD.search(s) and not PASSIVE.search(s):
+        return "active"
+    if FLOOR.search(s):
+        return "floor"
+    if ACTIVE.search(s):
+        return "active"
+    if SHELF.search(s):
+        return "shelf"
+    return None
+
+
+def speaker_type(title, desc, attr):
+    """Title first, then the seller's type attribute, then the description: a description that only mentions a
+    'studio monitor' or 'actieve subwoofer' in passing must not turn passive floorstanders into active speakers."""
+    return _type_in(title) or ATTR_TYPE.get(attr) or _type_in(desc) or "passive"
+
+
 TYPE_EN = {"shelf": "bookshelf", "floor": "floorstanding", "active": "active", "passive": "passive"}
 NAMES = {"b&w": "B&W", "b & w": "B&W", "bowers": "B&W", "kef": "KEF", "b&o": "B&O", "b & o": "B&O", "bang & olufsen": "B&O",
          "bang&olufsen": "B&O", "krk": "KRK", "jbl": "JBL", "nad": "NAD", "psb": "PSB", "q acoustics": "Q Acoustics",
@@ -168,9 +193,7 @@ class Kind(Base):
         at = (r.get("attrs") or {}).get("type") or ""
         r["excluded"] = at in EXCL_TYPE or bool(EXCL.search(r.get("title") or ""))
         if not r.get("type"):
-            r["type"] = ("active" if ACTIVE.search(t) or at == "Studiomonitor" else
-                         "floor" if FLOOR.search(t) or at == "Vloerstaande luidspreker" else
-                         "shelf" if SHELF.search(t) or at == "Boekenplank luidspreker" else "passive")
+            r["type"] = speaker_type(r.get("title") or "", r.get("desc") or "", at)
         r["vintage"] = bool(VINTAGE.search(t))
         r["phono"] = bool(PHONO.search(t))
         r["brand"], r["tier"] = brand_of(r)
