@@ -21,9 +21,9 @@
  "ntfy_topic": "",
  "telegram": {
   "_help": "Public Telegram channel per kind (chat id like -100…, from: alert.py tg-chats / the 'tg_chats' workflow input). Posts use the town and distance to the city centre, never home/work. Needs the TELEGRAM_BOT_TOKEN secret. Empty = that kind only goes to ntfy.",
-  "monitor": "",
-  "tv": "",
-  "bike": "",
-  "speaker": ""
+  "monitor": "-1005959349945",
+  "tv": "-1005779944609",
+  "bike": "-1005705739268",
+  "speaker": "-1005763107603"
  }
 }
