@@ -1,5 +1,5 @@
 {
- "_help": "Home stereo speakers, a pair for a turntable (Marktplaats > Audio, Tv en Foto > Luidsprekers, 38), newest page per center up to €300. Parsing in kinds/speaker.py: type (shelf = bookshelf, floor = floorstanding, active = powered, passive = passive of unknown size), brand and tier (top / mid / budget / unknown), vintage, phono input, damage. Portable Bluetooth, party/PA, smart speakers, subwoofers, surround sets, computer and car speakers, single speakers and accessories are always skipped. Rule keys: kinds/base.py match(). Market Amsterdam nov 2026 (asking prices per pair): bookshelf top P25 €72 / P50 €100, mid €30 / €60; floorstanding top €180 / €400, mid €42 / €82; active top €190 / €322, mid €74 / €150.",
+ "_help": "Home stereo speakers, a pair for a turntable (Marktplaats > Audio, Tv en Foto > Luidsprekers, 38), newest page per center up to €300. No floorstanding speakers (user's choice). Parsing in kinds/speaker.py: type (shelf = bookshelf, floor = floorstanding, active = powered, passive = passive of unknown size), brand and tier (top / mid / budget / unknown), vintage, phono input, damage. Portable Bluetooth, party/PA, smart speakers, subwoofers, surround sets, computer and car speakers, single speakers and accessories are always skipped. Rule keys: kinds/base.py match(). Market Amsterdam nov 2026 (asking prices per pair): bookshelf top P25 €72 / P50 €100, mid €30 / €60; floorstanding top €180 / €400, mid €42 / €82; active top €190 / €322, mid €74 / €150.",
  "label": "Speakers",
  "plural": "speakers",
  "icon": "speaker",
@@ -34,16 +34,6 @@
    "max_price": 70
   },
   {
-   "name": "Vloerstaande top barata",
-   "type": [
-    "floor"
-   ],
-   "tier": [
-    "top"
-   ],
-   "max_price": 150
-  },
-  {
    "name": "Activos top baratos (KRK, Yamaha HS, Adam…)",
    "type": [
     "active"
@@ -67,7 +57,6 @@
    "name": "Par decente casi gratis",
    "type": [
     "shelf",
-    "floor",
     "passive"
    ],
    "tier": [
