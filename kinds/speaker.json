@@ -31,7 +31,7 @@
    "tier": [
     "top"
    ],
-   "max_price": 100
+   "max_price": 70
   },
   {
    "name": "Boekenplank media (Jamo, Magnat, Yamaha…)",
@@ -42,19 +42,18 @@
    "tier": [
     "mid"
    ],
-   "max_price": 50
+   "max_price": 30
   },
   {
-   "name": "Boekenplank económica o sin marca",
+   "name": "Boekenplank económica",
    "type": [
     "shelf",
     "passive"
    ],
    "tier": [
-    "budget",
-    "unknown"
+    "budget"
    ],
-   "max_price": 25
+   "max_price": 15
   },
   {
    "name": "Activos top (KRK, Yamaha HS, Adam…)",
@@ -64,7 +63,7 @@
    "tier": [
     "top"
    ],
-   "max_price": 100
+   "max_price": 150
   },
   {
    "name": "Activos medios (Edifier, M-Audio…)",
@@ -74,16 +73,15 @@
    "tier": [
     "mid"
    ],
-   "max_price": 80
+   "max_price": 70
   },
   {
-   "name": "Activos económicos o sin marca",
+   "name": "Activos económicos",
    "type": [
     "active"
    ],
    "tier": [
-    "budget",
-    "unknown"
+    "budget"
    ],
    "max_price": 40
   }

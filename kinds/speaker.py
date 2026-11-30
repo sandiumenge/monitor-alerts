@@ -249,31 +249,17 @@ class Kind(Base):
                 "vintage" if f["vintage"] else "", str(f["year"] or "")]
 
     def notes(self, r):
-        """How it connects (wired inputs, Bluetooth / Wi-Fi) and how a turntable plugs in."""
+        """One short line for active speakers: their inputs and Bluetooth / Wi-Fi ('🔌 XLR, TRS · Bluetooth').
+        Passive ones need none: the spec line already says 'needs an amp'."""
         a = r.get("ai") or {}
         typ = a.get("type") if a.get("type") in TYPE_EN else r.get("type")
         ins, wl = connections(r)
-        t = f"{r.get('title') or ''} {r.get('desc') or ''}"
         if typ != "active":
-            wire = "speaker cable from an amp" + (" (banana plugs)" if BANANA.search(t) else "")
-            line = "🔌 Wired: " + wire + (" · " + ", ".join(wl) if wl else " · no Bluetooth")
-            deck = "🎵 Turntable → amp with phono input (or a €25–50 preamp) → these"
-            return [line, deck]
-        line = "🔌 " + ("Wired: " + ", ".join(i for i in ins if i != "phono") if [i for i in ins if i != "phono"]
-                        else "Wired inputs not stated") + (" · " + ", ".join(wl) if wl else " · no Bluetooth mentioned")
-        if "phono" in ins or r.get("phono"):
-            deck = "🎵 Turntable plugs straight in (phono input)"
-        elif "Power Link" in ins:
-            deck = "🎵 B&O Power Link input: ask how to connect, often needs an adapter"
-        elif "RCA" in ins:
-            deck = "🎵 Turntable: RCA cable (+ phono preamp if the deck has none)"
-        elif {"XLR", "TRS"} & set(ins):
-            deck = "🎵 Turntable: phono preamp + RCA→XLR/TRS cable (~€10)"
-        elif "3.5 mm" in ins:
-            deck = "🎵 Turntable: RCA→3.5 mm cable (+ phono preamp if the deck has none)"
-        else:
-            deck = "🎵 Ask which inputs it has (RCA is easiest for a turntable)"
-        return [line, deck]
+            return ["🔌 " + ", ".join(wl)] if wl else []
+        ins = [i for i in ins if i != "phono"]  # phono is in the spec line
+        if "Power Link" in ins:
+            ins[ins.index("Power Link")] = "B&O Power Link (needs adapter)"
+        return ["🔌 " + (", ".join(ins) or "inputs not stated") + (" · " + ", ".join(wl) if wl else "")]
 
     def quality_dot(self, f, r):
         """Top brand 🟢, mid 🟠, budget / unknown 🔴."""
