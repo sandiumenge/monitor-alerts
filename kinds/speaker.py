@@ -104,6 +104,9 @@ IO = [
 ]
 WIRELESS = [("Bluetooth", re.compile(r"bluetooth|aptx|\bbt\b|\d ?bt\b", re.I)),
             ("Wi-Fi", re.compile(r"wi-?fi|airplay|chromecast|spotify connect", re.I))]
+PAIR = re.compile(r"luidsprekers|speakers|boxen|speakerset|\bset\b|\bpaar\b|\b2 ?x\b|\btwee\b|2 stuks", re.I)
+GADGET = re.compile(r"bl[ue]{2} ?tooth|controller|\btrust\b|wireless|draadlo|waterdicht|waterbestendig|water resistant|outdoor|\bipx|licht|led\b|"
+                    r"gaming|wekker|spraak|\bmini\b|laptop|\bpc\b|computer|usb", re.I)
 BANANA = re.compile(r"banaan|banana|binding ?posts?|schroefklem", re.I)
 # Inputs of common active models, for listings that do not name them (first match wins)
 MODEL_IO = [
@@ -192,6 +195,10 @@ class Kind(Base):
             return False
         t = f"{r.get('title') or ''} {r.get('desc') or ''}"
         if WANTED.search(t):
+            return False
+        # cheap / no-name: the title must say it is a pair of speakers and not a portable gadget
+        title = r.get("title") or ""
+        if r.get("tier") in ("budget", "unknown") and (not PAIR.search(title) or GADGET.search(title)):
             return False
         return not (self.cfg.get("none") and re.search(self.cfg["none"], t, re.I))
 

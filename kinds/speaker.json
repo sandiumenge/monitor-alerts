@@ -23,7 +23,7 @@
  "ai_damage": "type = shelf for passive bookshelf speakers, floor for passive floorstanding, active for powered speakers with a built-in amplifier, passive if passive but the size is unclear. pair = true if two speakers are sold together. damage = light for scratches, a dented dome, missing grilles or rotten foam surrounds (a €25 repair kit), heavy for a broken driver, one speaker not working or not working at all. Use Dutch/EU new prices for the pair. inputs = the wired audio inputs named or known for this exact model, from: RCA, XLR, TRS, 3.5 mm, optical, USB, HDMI ARC, phono, Power Link (empty list for passive speakers). wireless = Bluetooth and/or Wi-Fi if it has them. ",
  "rules": [
   {
-   "name": "Boekenplank top barata (B&W, KEF, Dali…)",
+   "name": "Boekenplank top (B&W, KEF, Dali…)",
    "type": [
     "shelf",
     "passive"
@@ -31,59 +31,61 @@
    "tier": [
     "top"
    ],
-   "max_price": 70
+   "max_price": 100
   },
   {
-   "name": "Activos top baratos (KRK, Yamaha HS, Adam…)",
+   "name": "Boekenplank media (Jamo, Magnat, Yamaha…)",
+   "type": [
+    "shelf",
+    "passive"
+   ],
+   "tier": [
+    "mid"
+   ],
+   "max_price": 50
+  },
+  {
+   "name": "Boekenplank económica o sin marca",
+   "type": [
+    "shelf",
+    "passive"
+   ],
+   "tier": [
+    "budget",
+    "unknown"
+   ],
+   "max_price": 25
+  },
+  {
+   "name": "Activos top (KRK, Yamaha HS, Adam…)",
    "type": [
     "active"
    ],
    "tier": [
     "top"
    ],
-   "max_price": 150
+   "max_price": 100
   },
   {
-   "name": "Activos decentes casi regalados (Edifier, M-Audio…)",
+   "name": "Activos medios (Edifier, M-Audio…)",
    "type": [
     "active"
    ],
    "tier": [
     "mid"
    ],
-   "max_price": 60
+   "max_price": 80
   },
   {
-   "name": "Boekenplank media barata (Jamo, Magnat, Yamaha…)",
-   "type": [
-    "shelf",
-    "passive"
-   ],
-   "tier": [
-    "mid"
-   ],
-   "max_price": 30
-  },
-  {
-   "name": "Boekenplank económica casi gratis (Sony, Philips…)",
-   "type": [
-    "shelf",
-    "passive"
-   ],
-   "tier": [
-    "budget"
-   ],
-   "max_price": 15
-  },
-  {
-   "name": "Activos económicos casi gratis",
+   "name": "Activos económicos o sin marca",
    "type": [
     "active"
    ],
    "tier": [
-    "budget"
+    "budget",
+    "unknown"
    ],
-   "max_price": 30
+   "max_price": 40
   }
  ]
 }
