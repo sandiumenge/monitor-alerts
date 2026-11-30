@@ -16,6 +16,10 @@ on:
         description: Only post one real current listing of this kind (monitor, tv, bike, speaker) as an EXAMPLE
         type: string
         default: ""
+      post:
+        description: Only post these listings to Telegram, "<kind> <id> <id>…" (e.g. speaker m2471854064)
+        type: string
+        default: ""
       ai_test_url:
         description: Only run the AI check on this Marktplaats listing URL and print the answer
         type: string
@@ -43,8 +47,15 @@ jobs:
         env:
           URL: ${{ inputs.ai_test_url }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      - name: Post chosen listings to Telegram
+        if: inputs.post != ''
+        run: python3 -I alert.py post $POST
+        env:
+          POST: ${{ inputs.post }}
+          ALERT_POINTS: ${{ secrets.ALERT_POINTS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       - name: Check Marktplaats and push matches
-        if: inputs.ai_test_url == ''
+        if: inputs.ai_test_url == '' && inputs.post == ''
         run: python3 -I alert.py ${{ inputs.test_push && 'ping' || inputs.tg_chats && 'tg-chats' || inputs.example && format('example {0}', inputs.example) || 'run --cloud' }}
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

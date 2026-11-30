@@ -636,6 +636,36 @@ def cmd_example(args):
                                                         photo=(r.get("imgs") or [None])[0], tag=K.icon) else "FAILED")
 
 
+def cmd_post(args):
+    """`post <kind> <id> [<id> …]`: post these listings (ids like m2471854064) to the kind's Telegram channel as
+    normal alerts, e.g. ones alerted before the channel existed. Looks for them in the newest pages around the
+    primary center (30 per page, paced, at most 6 pages)."""
+    cfg, K = conf(), kinds.get(args[0])
+    want = {a.strip() for a in " ".join(args[1:]).replace(",", " ").split()}
+    global PRICE_REF
+    PRICE_REF = prices.load()
+    p0, found = K.search_params()[0], {}
+    for page in range(6):
+        if not want - set(found):
+            break
+        kinds.base.pace()
+        j = hunt.mp_get(dict(p0, limit=30, offset=page * 30, postcode=hunt.CFG["centers"][PRIMARY],
+                             distanceMeters=hunt.radius_m(PRIMARY)))
+        for x in j.get("listings") or []:
+            r = hunt.mp_row(x)
+            if r["id"] in want:
+                r["near"] = PRIMARY
+                found[r["id"]] = K.parse(K.prepare(r))
+    for i in want - set(found):
+        print(f"{i}: not found in the newest pages")
+    for i, r in found.items():
+        pt, pb = finish(r, "", K, public=True)
+        ok = cfg["tg"].get(K.name) and notify.telegram(cfg["tg"][K.name], pt, pb, r["url"],
+                                                        photo=(r.get("imgs") or [None])[0], tag=K.icon)
+        print(f"{i} €{r.get('price')} {r['title'][:50]}:", "posted" if ok else "FAILED")
+        time.sleep(1)
+
+
 def cmd_tg_chats(args):
     """Channels the Telegram bot was added to, to fill alerts.json "telegram" (only channel/group ids and titles
     are printed: the run log of a public repo is public)."""
@@ -663,7 +693,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
     try:
         {"run": cmd_run, "test": cmd_test, "toast": cmd_toast, "ping": cmd_ping, "seed": cmd_seed, "log": cmd_log,
-         "tg-chats": cmd_tg_chats, "example": cmd_example}[cmd](sys.argv[2:])
+         "tg-chats": cmd_tg_chats, "example": cmd_example, "post": cmd_post}[cmd](sys.argv[2:])
     except Exception:  # noqa: BLE001  (scheduled runs have no console: keep the traceback)
         import traceback
         log("CRASH " + traceback.format_exc().replace("\n", " | "))
