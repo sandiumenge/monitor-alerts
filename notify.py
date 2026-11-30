@@ -6,8 +6,10 @@ Every function swallows its own errors: a failed notification must never break a
 """
 import base64
 import json
+import os
 import shutil
 import subprocess
+import urllib.error
 import urllib.request
 
 _APP_ID = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe"
@@ -54,6 +56,66 @@ def toast(title, body, url=""):
         return r.returncode == 0
     except Exception:  # noqa: BLE001
         return False
+
+
+TG_EMOJI = {"desktop_computer": "🖥️", "tv": "📺", "bike": "🚲", "speaker": "🔊"}
+
+
+def _tg(method, payload):
+    """One Telegram Bot API call (token from the TELEGRAM_BOT_TOKEN env/secret, never printed)."""
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not tok:
+        return None
+    req = urllib.request.Request(f"https://api.telegram.org/bot{tok}/{method}", method="POST",
+                                 data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:  # the API explains why in the body ("chat not found", "wrong file …")
+        try:
+            return json.loads(e.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return {"ok": False, "description": f"HTTP {e.code}"}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "description": type(e).__name__}
+
+
+def telegram(chat, title, body, url="", photo=None, tag=None):
+    """Post to a Telegram channel: the listing's photo with the alert as caption (bold title) and an 'Open listing'
+    button; plain text when there is no photo or Telegram cannot fetch it. Returns True when posted."""
+    if not chat or not os.environ.get("TELEGRAM_BOT_TOKEN"):
+        return False
+    esc = lambda s: str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    head = (TG_EMOJI.get(tag, "🔔") + " ") if tag else ""
+    text = f"{head}<b>{esc(title)}</b>\n{esc(body)}"
+    extra = {"parse_mode": "HTML"}
+    if url:
+        extra["reply_markup"] = {"inline_keyboard": [[{"text": "Open listing", "url": url}]]}
+    if photo:
+        j = _tg("sendPhoto", {"chat_id": chat, "photo": photo, "caption": text[:1024], **extra})
+        if j and j.get("ok"):
+            return True
+        print(f"  telegram photo failed ({(j or {}).get('description')}), sending text")
+    j = _tg("sendMessage", {"chat_id": chat, "text": text[:4096], "link_preview_options": {"is_disabled": True}, **extra})
+    if not (j and j.get("ok")):
+        print(f"  telegram failed: {(j or {}).get('description')}")
+    return bool(j and j.get("ok"))
+
+
+def telegram_chats():
+    """Channels and groups the bot was added to (from its recent updates): [(id, type, title)]. Private chats are
+    left out so nobody's name ends up in the public run log."""
+    j = _tg("getUpdates", {"allowed_updates": ["my_chat_member", "channel_post", "message"]}) or {}
+    if not j.get("ok"):
+        print("telegram:", j.get("description") or "TELEGRAM_BOT_TOKEN not set")
+        return []
+    out = {}
+    for u in j.get("result") or []:
+        for k in ("my_chat_member", "channel_post", "message"):
+            c = (u.get(k) or {}).get("chat") or {}
+            if c.get("type") in ("channel", "group", "supergroup"):
+                out[c["id"]] = (c["id"], c["type"], c.get("title") or "")
+    return list(out.values())
 
 
 def ntfy(topic, title, body, url="", priority=4, tag="desktop_computer"):

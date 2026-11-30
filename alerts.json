@@ -18,5 +18,12 @@
  "heavy_damage_price_factor": 0.5,
  "heavy_min_percentile": 70,
  "lowball": false,
- "ntfy_topic": ""
+ "ntfy_topic": "",
+ "telegram": {
+  "_help": "Public Telegram channel per kind (chat id like -100…, from: alert.py tg-chats / the 'tg_chats' workflow input). Posts use the town and distance to the city centre, never home/work. Needs the TELEGRAM_BOT_TOKEN secret. Empty = that kind only goes to ntfy.",
+  "monitor": "",
+  "tv": "",
+  "bike": "",
+  "speaker": ""
+ }
 }

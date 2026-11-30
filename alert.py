@@ -56,6 +56,10 @@ def conf():
     first = next(iter(KINDS.values()), None)
     cfg["topics"] = {k.name: os.environ.get(f"NTFY_TOPIC_{k.name.upper()}") or k.topic(cfg["ntfy_topic"], k is first)
                      for k in KINDS.values()}
+    # Telegram channel per kind (alerts.json "telegram": {"speaker": "-100…"}), or TELEGRAM_CHAT_<NAME>
+    tg = cfg.get("telegram") or {}
+    cfg["tg"] = {k.name: os.environ.get(f"TELEGRAM_CHAT_{k.name.upper()}") or tg.get(k.name) or ""
+                 for k in KINDS.values()}
     global WARN_DAMAGE
     WARN_DAMAGE = cfg.get("damage", "warn") == "warn"
     return cfg
@@ -84,6 +88,17 @@ def where(r):
     if p is None:
         return f"{dist_dot(k, r)} {city} · {k} km"
     return f"{dist_dot(k, r)} {city} · {fmt_km(k)} km{' from work 💼' if p.get('work') else ''}"
+
+
+def where_public(r):
+    """For shared channels: no personal points, only the town and Marktplaats' distance to the city centre the
+    search is around ('🟠 Zaandam · 9 km from Amsterdam centre')."""
+    city = r.get("city") or "?"
+    k = r.get("km")
+    near = ((r.get("near") or "").split(",")[0]) or PRIMARY
+    if k is None:
+        return f"📍 {city}"
+    return f"{dist_dot(k, r)} {city} · {k} km from {near} centre"
 
 
 def dist_dot(km, r=None):
@@ -169,7 +184,7 @@ def damage_line(r, K, sev):
     return f"{sym} {lab}: {en} {sym}"
 
 
-def finish(r, tag, K):
+def finish(r, tag, K, public=False):
     """Title 'P93 · €150 · LG 55" 4K NanoCell Smart [❓]' (the app adds the kind's icon; damage ⚠️/⛔ goes only
     on the line right under it), then one line each: damage (only if any), bids (only if any), specs, price,
     distance, and the AI / not-sure notes."""
@@ -189,7 +204,8 @@ def finish(r, tag, K):
         a = K.UNSURE
     elif tag:
         a = (a + "\n" if a else "") + "❓ The AI is not fully sure: have a look"
-    lines = [dmg, *K.notes(r), bids(r), spec_line(f, K, r), price_line(r, K, sev), where(r), a]
+    loc = where_public(r) if public else where(r)  # public = shared Telegram channel: no home/work distances
+    lines = [dmg, *K.notes(r), bids(r), spec_line(f, K, r), price_line(r, K, sev), loc, a]
     return title, "\n".join(x for x in lines if x)
 
 
@@ -454,6 +470,10 @@ def cmd_run(args):
                 notify.toast(title, body, r["url"])
                 shown += 1
             notify.ntfy(topic, title, body, r["url"], tag=K.icon)
+            if cfg["tg"].get(K.name):
+                pt, pb = finish(r, tag, K, public=True)
+                notify.telegram(cfg["tg"][K.name], pt, pb, r["url"], photo=(r.get("imgs") or [None])[0], tag=K.icon)
+                time.sleep(1)  # Telegram: at most ~20 posts a minute per channel
             s["alerted"][r["id"]] = {"at": now(), "kind": K.name, "rule": ru["name"], "price": r.get("price"),
                                      "unsure": bool(tag)}
             log(f"ALERT {K.name}{' ' + tag if tag else ''} [{ru['name']}] {r['id']} €{r.get('price')} "
@@ -567,7 +587,23 @@ def cmd_ping(args):
         print(t, b, "", sep="\n")
         ok = notify.ntfy(cfg["topics"].get(K.name), t, b + "\n(TEST sample, not a real listing)",
                          "https://www.marktplaats.nl", tag=K.icon) and ok
+        if cfg["tg"].get(K.name):
+            pt, pb = finish(r, "", K, public=True)
+            print(f"telegram {K.name}:", "posted" if notify.telegram(
+                cfg["tg"][K.name], pt, pb + "\n(TEST sample, not a real listing)", "https://www.marktplaats.nl",
+                tag=K.icon) else "FAILED")
     print("phone push sent" if ok else "phone push FAILED (is NTFY_TOPIC set?)")
+
+
+
+def cmd_tg_chats(args):
+    """Channels the Telegram bot was added to, to fill alerts.json "telegram" (only channel/group ids and titles
+    are printed: the run log of a public repo is public)."""
+    chats = notify.telegram_chats()
+    for cid, typ, title in chats:
+        print(f"{cid}  {typ:10}  {title}")
+    if not chats:
+        print("no channels yet: add the bot as admin to each channel, post one message there, then run again")
 
 
 def cmd_seed(args):
@@ -586,7 +622,8 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
     try:
-        {"run": cmd_run, "test": cmd_test, "toast": cmd_toast, "ping": cmd_ping, "seed": cmd_seed, "log": cmd_log}[cmd](sys.argv[2:])
+        {"run": cmd_run, "test": cmd_test, "toast": cmd_toast, "ping": cmd_ping, "seed": cmd_seed, "log": cmd_log,
+         "tg-chats": cmd_tg_chats}[cmd](sys.argv[2:])
     except Exception:  # noqa: BLE001  (scheduled runs have no console: keep the traceback)
         import traceback
         log("CRASH " + traceback.format_exc().replace("\n", " | "))
