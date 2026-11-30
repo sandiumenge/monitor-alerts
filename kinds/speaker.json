@@ -19,8 +19,8 @@
   "age_floor": 0.3,
   "year_default": 2014
  },
- "ai_fields": "\"type\": \"shelf\"|\"floor\"|\"active\"|\"passive\"|null, \"pair\": bool|null, \"year\": int|null",
- "ai_damage": "type = shelf for passive bookshelf speakers, floor for passive floorstanding, active for powered speakers with a built-in amplifier, passive if passive but the size is unclear. pair = true if two speakers are sold together. damage = light for scratches, a dented dome, missing grilles or rotten foam surrounds (a €25 repair kit), heavy for a broken driver, one speaker not working or not working at all. Use Dutch/EU new prices for the pair. ",
+ "ai_fields": "\"type\": \"shelf\"|\"floor\"|\"active\"|\"passive\"|null, \"pair\": bool|null, \"year\": int|null, \"inputs\": [string]|null, \"wireless\": [string]|null",
+ "ai_damage": "type = shelf for passive bookshelf speakers, floor for passive floorstanding, active for powered speakers with a built-in amplifier, passive if passive but the size is unclear. pair = true if two speakers are sold together. damage = light for scratches, a dented dome, missing grilles or rotten foam surrounds (a €25 repair kit), heavy for a broken driver, one speaker not working or not working at all. Use Dutch/EU new prices for the pair. inputs = the wired audio inputs named or known for this exact model, from: RCA, XLR, TRS, 3.5 mm, optical, USB, HDMI ARC, phono, Power Link (empty list for passive speakers). wireless = Bluetooth and/or Wi-Fi if it has them. ",
  "rules": [
   {
    "name": "Boekenplank top barata (B&W, KEF, Dali…)",

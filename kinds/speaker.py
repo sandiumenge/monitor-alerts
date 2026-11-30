@@ -90,6 +90,69 @@ def brand_of(r):
     return name, tier
 
 
+# Connections named in the listing (a 'geen bluetooth' style negation in front cancels it)
+IO = [
+    ("RCA", re.compile(r"\brca\b|tulp(stekker|ingang|kabel)?s?\b|cinch", re.I)),
+    ("XLR", re.compile(r"\bxlr\b", re.I)),
+    ("TRS", re.compile(r"\btrs\b|jack ?6[,.]35?|6[,.]35 ?mm|grote jack", re.I)),
+    ("3.5 mm", re.compile(r"3[,.]5 ?mm|mini ?-?jack|\baux\b", re.I)),
+    ("optical", re.compile(r"optisch|optical|toslink", re.I)),
+    ("USB", re.compile(r"\busb\b", re.I)),
+    ("HDMI ARC", re.compile(r"\bhdmi\b", re.I)),
+    ("phono", PHONO),
+    ("Power Link", re.compile(r"power ?link", re.I)),
+]
+WIRELESS = [("Bluetooth", re.compile(r"bluetooth|aptx|\bbt\b|\d ?bt\b", re.I)),
+            ("Wi-Fi", re.compile(r"wi-?fi|airplay|chromecast|spotify connect", re.I))]
+BANANA = re.compile(r"banaan|banana|binding ?posts?|schroefklem", re.I)
+# Inputs of common active models, for listings that do not name them (first match wins)
+MODEL_IO = [
+    (r"edifier r1280dbs?\b", ("RCA", "optical"), ("Bluetooth",)),
+    (r"edifier r(1700bt|1855db|2000db)", ("RCA",), ("Bluetooth",)),
+    (r"edifier r(1280t|980t|1700|1000)", ("RCA",), ()),
+    (r"rokit.{0,12}\b(g[123]|rpg2|rp\d)\b", ("XLR", "TRS", "RCA"), ()),
+    (r"\bkrk\b|rokit", ("XLR", "TRS"), ()),
+    (r"yamaha hs ?[34]\b", ("TRS", "RCA", "3.5 mm"), ()),
+    (r"yamaha hs", ("XLR", "TRS"), ()),
+    (r"jbl (lsr ?)?30[5-8]|jbl lsr", ("XLR", "TRS"), ()),
+    (r"\badam\b", ("XLR", "RCA"), ()),
+    (r"genelec", ("XLR",), ()),
+    (r"\beris\b", ("TRS", "RCA", "3.5 mm"), ()),
+    (r"m-?audio (bx|av)", ("TRS", "RCA"), ()),
+    (r"mackie cr", ("TRS", "RCA", "3.5 mm"), ()),
+    (r"kef lsx", ("optical", "3.5 mm"), ("Wi-Fi", "Bluetooth")),
+    (r"kanto (yu|ora)", ("RCA", "3.5 mm", "USB"), ("Bluetooth",)),
+    (r"audioengine a[25]", ("RCA", "3.5 mm"), ()),
+    (r"klipsch (the )?(fives|sevens|nines)", ("HDMI ARC", "phono", "optical", "USB"), ("Bluetooth",)),
+    (r"beolab", ("Power Link",), ()),
+    (r"audio pro|ruark", (), ("Bluetooth",)),
+]
+MODEL_IO = [(re.compile(x, re.I), i, w) for x, i, w in MODEL_IO]
+
+
+def _said(rx, t):
+    for m in rx.finditer(t):
+        if not db.NEG.search(t[max(0, m.start() - 35):m.start()]):
+            return True
+    return False
+
+
+def connections(r):
+    """(wired inputs, wireless) from the listing text, the AI answer and known models."""
+    t = f"{r.get('title') or ''} {r.get('desc') or ''}"
+    ins = [n for n, rx in IO if _said(rx, t)]
+    wl = [n for n, rx in WIRELESS if _said(rx, t)]
+    a = r.get("ai") or {}
+    ins += [x for x in (a.get("inputs") or []) if isinstance(x, str)]
+    wl += [x for x in (a.get("wireless") or []) if isinstance(x, str)]
+    s = f"{r.get('brand') or ''} {r.get('title') or ''}"
+    if m := next((m for m in MODEL_IO if m[0].search(s)), None):
+        ins += m[1]
+        wl += m[2]
+    norm = lambda L: list(dict.fromkeys(x.strip() for x in L if x.strip()))
+    return norm(ins), norm(wl)
+
+
 class Kind(Base):
     DAMAGE_EN = DAMAGE_EN
     UNSURE = "❓ Type unknown and could not be checked"
@@ -177,6 +240,33 @@ class Kind(Base):
         return [name, amp, "phono input" if f["phono"] else "",
                 (f["power"] or "").replace("Minder dan", "<").replace(" tot ", "–").replace(" of meer", "+"),
                 "vintage" if f["vintage"] else "", str(f["year"] or "")]
+
+    def notes(self, r):
+        """How it connects (wired inputs, Bluetooth / Wi-Fi) and how a turntable plugs in."""
+        a = r.get("ai") or {}
+        typ = a.get("type") if a.get("type") in TYPE_EN else r.get("type")
+        ins, wl = connections(r)
+        t = f"{r.get('title') or ''} {r.get('desc') or ''}"
+        if typ != "active":
+            wire = "speaker cable from an amp" + (" (banana plugs)" if BANANA.search(t) else "")
+            line = "🔌 Wired: " + wire + (" · " + ", ".join(wl) if wl else " · no Bluetooth")
+            deck = "🎵 Turntable → amp with phono input (or a €25–50 preamp) → these"
+            return [line, deck]
+        line = "🔌 " + ("Wired: " + ", ".join(i for i in ins if i != "phono") if [i for i in ins if i != "phono"]
+                        else "Wired inputs not stated") + (" · " + ", ".join(wl) if wl else " · no Bluetooth mentioned")
+        if "phono" in ins or r.get("phono"):
+            deck = "🎵 Turntable plugs straight in (phono input)"
+        elif "Power Link" in ins:
+            deck = "🎵 B&O Power Link input: ask how to connect, often needs an adapter"
+        elif "RCA" in ins:
+            deck = "🎵 Turntable: RCA cable (+ phono preamp if the deck has none)"
+        elif {"XLR", "TRS"} & set(ins):
+            deck = "🎵 Turntable: phono preamp + RCA→XLR/TRS cable (~€10)"
+        elif "3.5 mm" in ins:
+            deck = "🎵 Turntable: RCA→3.5 mm cable (+ phono preamp if the deck has none)"
+        else:
+            deck = "🎵 Ask which inputs it has (RCA is easiest for a turntable)"
+        return [line, deck]
 
     def quality_dot(self, f, r):
         """Top brand 🟢, mid 🟠, budget / unknown 🔴."""
