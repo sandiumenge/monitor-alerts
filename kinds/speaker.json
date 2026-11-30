@@ -1,0 +1,80 @@
+{
+ "_help": "Home stereo speakers, a pair for a turntable (Marktplaats > Audio, Tv en Foto > Luidsprekers, 38), newest page per center up to €300. Parsing in kinds/speaker.py: type (shelf = bookshelf, floor = floorstanding, active = powered, passive = passive of unknown size), brand and tier (top / mid / budget / unknown), vintage, phono input, damage. Portable Bluetooth, party/PA, smart speakers, subwoofers, surround sets, computer and car speakers, single speakers and accessories are always skipped. Rule keys: kinds/base.py match(). Market Amsterdam nov 2026 (asking prices per pair): bookshelf top P25 €72 / P50 €100, mid €30 / €60; floorstanding top €180 / €400, mid €42 / €82; active top €190 / €322, mid €74 / €150.",
+ "label": "Speakers",
+ "plural": "speakers",
+ "icon": "speaker",
+ "topic": "speaker",
+ "ai_product": "pair of home stereo speakers",
+ "order": 4,
+ "url_hint": "/luidsprekers/",
+ "enabled": true,
+ "search": {
+  "l1": 31,
+  "l2": 38,
+  "max_price": 300
+ },
+ "none": "\\b(winkel|showroom|webshop|op voorraad|nieuw in doos|nieuw in verpakking)\\b",
+ "value": {
+  "age_rate": 0.93,
+  "age_floor": 0.3,
+  "year_default": 2014
+ },
+ "ai_fields": "\"type\": \"shelf\"|\"floor\"|\"active\"|\"passive\"|null, \"pair\": bool|null, \"year\": int|null",
+ "ai_damage": "type = shelf for passive bookshelf speakers, floor for passive floorstanding, active for powered speakers with a built-in amplifier, passive if passive but the size is unclear. pair = true if two speakers are sold together. damage = light for scratches, a dented dome, missing grilles or rotten foam surrounds (a €25 repair kit), heavy for a broken driver, one speaker not working or not working at all. Use Dutch/EU new prices for the pair. ",
+ "rules": [
+  {
+   "name": "Boekenplank top barata (B&W, KEF, Dali…)",
+   "type": [
+    "shelf",
+    "passive"
+   ],
+   "tier": [
+    "top"
+   ],
+   "max_price": 70
+  },
+  {
+   "name": "Vloerstaande top barata",
+   "type": [
+    "floor"
+   ],
+   "tier": [
+    "top"
+   ],
+   "max_price": 150
+  },
+  {
+   "name": "Activos top baratos (KRK, Yamaha HS, Adam…)",
+   "type": [
+    "active"
+   ],
+   "tier": [
+    "top"
+   ],
+   "max_price": 150
+  },
+  {
+   "name": "Activos decentes casi regalados (Edifier, M-Audio…)",
+   "type": [
+    "active"
+   ],
+   "tier": [
+    "mid"
+   ],
+   "max_price": 60
+  },
+  {
+   "name": "Par decente casi gratis",
+   "type": [
+    "shelf",
+    "floor",
+    "passive"
+   ],
+   "tier": [
+    "top",
+    "mid"
+   ],
+   "max_price": 25
+  }
+ ]
+}

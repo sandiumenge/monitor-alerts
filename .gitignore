@@ -3,4 +3,7 @@ data/*
 !data/overrides.json
 state.json
 report.md
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/add-kind/
