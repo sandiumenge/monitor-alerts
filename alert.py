@@ -90,6 +90,22 @@ def where(r):
     return f"{dist_dot(k, r)} {city} · {fmt_km(k)} km{' from work 💼' if p.get('work') else ''}"
 
 
+CITY_LL = {"Amsterdam": (52.3731, 4.8926), "Utrecht": (52.0907, 5.1214)}  # public city centres (Dam, Domplein)
+
+
+def where_home(r, city_name):
+    """Kinds with "distance_from": "home <City>": only the distance to the home point nearest that city's centre
+    ('🟢 Amsterdam · 2.1 km from home 🏠'); Marktplaats' distance to the search center when there are no coordinates."""
+    homes = [p for p in POINTS if not p.get("work")]
+    city = r.get("city") or "?"
+    if not homes or r.get("lat") is None or r.get("lon") is None:
+        return f"{dist_dot(r.get('km') or 0, r)} {city} · {r.get('km')} km"
+    c = dict(zip(("lat", "lon"), CITY_LL.get(city_name, CITY_LL[PRIMARY])))
+    home = min(homes, key=lambda p: prices.km_to(c, p))
+    k = prices.km_to(r, home)
+    return f"{dist_dot(k)} {city} · {fmt_km(k)} km from home 🏠"
+
+
 def where_public(r):
     """For shared channels: no personal points, only the town and Marktplaats' distance to the city centre the
     search is around ('🟠 Zaandam · 9 km from Amsterdam centre')."""
@@ -204,7 +220,10 @@ def finish(r, tag, K, public=False):
         a = K.UNSURE
     elif tag:
         a = (a + "\n" if a else "") + "❓ The AI is not fully sure: have a look"
-    loc = where_public(r) if public else where(r)  # public = shared Telegram channel: no home/work distances
+    home = (K.cfg.get("distance_from") or "").removeprefix("home ").strip()
+    # "distance_from": "home Amsterdam" = only that distance (ntfy and Telegram); otherwise a public post shows
+    # the distance to the city centre and the phone push the nearest personal point
+    loc = where_home(r, home) if home else where_public(r) if public else where(r)
     lines = [dmg, *K.notes(r), bids(r), spec_line(f, K, r), price_line(r, K, sev), loc, a]
     return title, "\n".join(x for x in lines if x)
 
@@ -594,6 +613,27 @@ def cmd_ping(args):
                 tag=K.icon) else "FAILED")
     print("phone push sent" if ok else "phone push FAILED (is NTFY_TOPIC set?)")
 
+def cmd_example(args):
+    """`example <kind>`: post one real current listing (photo, link) to that kind's Telegram channel and ntfy topic,
+    marked EXAMPLE: the cheapest that matches a rule now, else the cheapest that passes the filters. One fetch,
+    nothing is marked as alerted."""
+    cfg, K = conf(), kinds.get(args[0] if args else "speaker")
+    global PRICE_REF
+    PRICE_REF = prices.load()
+    rows = [K.parse(r) for r in K.fetch()]
+    hits = sorted([r for r in rows if K.first_rule(cfg, r)], key=lambda r: r.get("price") or 0)
+    rest = sorted([r for r in rows if r.get("price") and K.prefilter(cfg, r, False)], key=lambda r: r["price"])
+    r = (hits or rest or [None])[0]
+    if not r:
+        return print(f"{K.name}: {len(rows)} listings, none usable for an example")
+    print(f"{K.name}: {len(rows)} listings, {len(hits)} match a rule; example: €{r.get('price')} {r['title'][:60]} {r['url']}")
+    note = "\n(EXAMPLE: a real listing" + ("" if hits else " that does not match the alert rules") + ")"
+    t, b = finish(r, "", K)
+    notify.ntfy(cfg["topics"].get(K.name), t, b + note, r["url"], tag=K.icon)
+    if cfg["tg"].get(K.name):
+        pt, pb = finish(r, "", K, public=True)
+        print("telegram:", "posted" if notify.telegram(cfg["tg"][K.name], pt, pb + note, r["url"],
+                                                        photo=(r.get("imgs") or [None])[0], tag=K.icon) else "FAILED")
 
 
 def cmd_tg_chats(args):
@@ -623,7 +663,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
     try:
         {"run": cmd_run, "test": cmd_test, "toast": cmd_toast, "ping": cmd_ping, "seed": cmd_seed, "log": cmd_log,
-         "tg-chats": cmd_tg_chats}[cmd](sys.argv[2:])
+         "tg-chats": cmd_tg_chats, "example": cmd_example}[cmd](sys.argv[2:])
     except Exception:  # noqa: BLE001  (scheduled runs have no console: keep the traceback)
         import traceback
         log("CRASH " + traceback.format_exc().replace("\n", " | "))
