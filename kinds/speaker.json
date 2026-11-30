@@ -54,16 +54,36 @@
    "max_price": 60
   },
   {
-   "name": "Par decente casi gratis",
+   "name": "Boekenplank media barata (Jamo, Magnat, Yamaha…)",
    "type": [
     "shelf",
     "passive"
    ],
    "tier": [
-    "top",
     "mid"
    ],
-   "max_price": 25
+   "max_price": 30
+  },
+  {
+   "name": "Boekenplank económica casi gratis (Sony, Philips…)",
+   "type": [
+    "shelf",
+    "passive"
+   ],
+   "tier": [
+    "budget"
+   ],
+   "max_price": 15
+  },
+  {
+   "name": "Activos económicos casi gratis",
+   "type": [
+    "active"
+   ],
+   "tier": [
+    "budget"
+   ],
+   "max_price": 30
   }
  ]
 }

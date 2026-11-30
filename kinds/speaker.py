@@ -25,7 +25,7 @@ EXCL = re.compile(
     r"\b(1|een|één|enkele?|losse?) (luidspreker|speaker|box)\b|\bsingle speaker|\bper stuk\b|"
     r"\b[3-9] ?(x|stuks)\b|\b1 ?x\b|"
     r"handleiding\w*|manual|\bmidrange\b|\bfilters?\b|frontjes|fronten|basluidspreker|zeppelin|ipod|iphone|\bdock\b|on stage|"
-    r"\bbag\b|\btas\b|hoes|flightcase|statief|statieven|airpods|draadloze speaker\b|satellie?te?n?\b|"
+    r"\bbag\b|\btas\b|hoes|flightcase|statief|statieven|airpods|draadlo(os|ze) speaker|chromecast|\bplaylist\b|viera|\btv ?speakers?\b|te huur|verhuur|satellie?te?n?\b|"
     r"\b(woofers?|tweeters?|midrange|middentoners?|drivers?)\b(?!.*\b(luidsprekers|speakers|boxen)\b)",
     re.I)
 WANTED = re.compile(r"\b(gezocht|gevraagd|ruilen|inkoop)\b", re.I)
