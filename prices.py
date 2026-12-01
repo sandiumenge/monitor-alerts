@@ -9,7 +9,8 @@ Cost = effective price (asking price, or the highest bid if higher) + a public-t
 Score = 1 − cost / fair + W · log10(fair). With W = 0.05 each ×10 in fair value is worth 5 points, so a €100 TV
 for €10 scores a bit below a €1000 one for €100. P98 = a better score than 98 % of all listings seen.
 
-The listing scored uses its distance to the nearest personal point (ALERT_POINTS); the reference uses Marktplaats'
+The listing scored uses its distance to the nearest point of its search's distance_from (places.py); the
+reference uses Marktplaats'
 distance to the public search center, so no personal distance is ever stored. Damaged, accessory and price-less
 listings are left out of the reference.
 
@@ -59,31 +60,12 @@ def trip(km):
     return 2 * (1.16 + 0.217 * 1.3 * km) + 2 * (10 + 3 * km) / 60 * 10
 
 
-def load_points():
-    """Personal reference points [{"lat", "lon", "work"?}], kept out of the public repo: env ALERT_POINTS
-    (GitHub secret) or data/points.json (gitignored)."""
-    f = ROOT / "data" / "points.json"
-    raw = os.environ.get("ALERT_POINTS", "").strip() or (f.read_text(encoding="utf-8") if f.exists() else "")
-    try:
-        return json.loads(raw) if raw else []
-    except ValueError:
-        return []
+REF = {}  # the reference in use (load() result), set once per run with use()
 
 
-POINTS = load_points()
-
-
-def km_to(r, p):
-    la1, lo1, la2, lo2 = map(math.radians, (r["lat"], r["lon"], p["lat"], p["lon"]))
-    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
-    return 12742 * math.asin(math.sqrt(h))
-
-
-def nearest(r):
-    """(km, point) to the nearest personal point, or (Marktplaats' km to the search center, None)."""
-    if r.get("lat") is None or r.get("lon") is None or not POINTS:
-        return (r.get("km") or 0), None
-    return min(((km_to(r, p), p) for p in POINTS), key=lambda x: x[0])
+def use(ref):
+    global REF
+    REF = ref
 
 
 def eff_price(r):
@@ -108,7 +90,8 @@ def listing_score(r, kind, sev=None):
     f, p = fair(r, kind, sev), eff_price(r)
     if not f or p is None:
         return None
-    return score(p, f, trip(nearest(r)[0]))
+    import places
+    return score(p, f, trip(places.distance(r, K(kind))[0]))
 
 
 def add(ref, r, kind):

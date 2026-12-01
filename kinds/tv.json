@@ -8,6 +8,17 @@
  "order": 2,
  "url_hint": "/televisies/",
  "enabled": true,
+ "_where_help": "area = search around these city centres (config.json postcodes), radius km; distance_from = the push shows the distance to the nearest of these points (home_amsterdam, home_utrecht, work: places.py); telegram = channel id",
+ "area": {
+  "Amsterdam": 15,
+  "Utrecht": 6
+ },
+ "distance_from": [
+  "home_amsterdam",
+  "home_utrecht",
+  "work"
+ ],
+ "telegram": "-1005779944609",
  "search": {
   "l1": 31,
   "l2": 1120,

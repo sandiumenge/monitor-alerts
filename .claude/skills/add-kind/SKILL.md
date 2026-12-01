@@ -16,7 +16,7 @@ user dislikes through rules and parsing, never by redesigning the layout or the 
    (and `searchCategoryOptions`) for the l2 id. Check which attributes the category has (`attrs` of a few rows:
    type, brand, condition, …).
 2. **Market sample** (scratchpad script, gitignored output `data/<name>_<date>.json`):
-   - newest pages per center (Amsterdam, Utrecht; `hunt.radius_m`), then Amsterdam split by price band
+   - newest pages per city of the planned `area`, then Amsterdam split by price band
      (`attributeRanges[]=PriceCents:lo:hi`): the API stops at ~230 results per search;
    - when `limit=100` returns only 30, page with `limit=30` and `offset` steps of 30;
    - one request every 4–6 s, stop at the first HTTP error (ban risk); 20–40 requests is plenty.
@@ -26,7 +26,9 @@ user dislikes through rules and parsing, never by redesigning the layout or the 
 4. **Explain to the user** (Spanish): what types exist, which fit their use, the price bands (P25 / P50 / P75 per
    type and tier), what a good deal is (≈ P25 of a good segment), what to check when buying.
 5. **Kind files.** Start from the closest existing kind (`kinds/bike.json` + `bike.py`):
-   label, plural, icon (an ntfy tag), topic, ai_product, order, url_hint (`/<l2 key>/`), search {l1, l2, max_price},
+   label, plural, icon (an ntfy tag), topic, ai_product, order, url_hint (`/<l2 key>/`), **area** {city: km},
+   **distance_from** [point names: home_amsterdam, home_utrecht, work], **telegram** (channel id: `alert.py tg_chats`),
+   search {l1, l2, max_price},
    none (wanted ads, shops), value {age_rate, age_floor, year_default}, ai_fields / ai_damage, rules near P25.
    In the .py: parse (type, brand, tier, damage), prefilter (exclusions), new_price, facts / headline_bits /
    spec_bits / quality_dot, summary_cols, sample. Write regexes with the Write/Edit tools, never in a Bash heredoc
@@ -34,7 +36,7 @@ user dislikes through rules and parsing, never by redesigning the layout or the 
 6. **Percentile reference.** Add only the new kind to `prices_ref.json` (load it, `prices.add` the sample rows of
    the new kind, save); do not rebuild the other kinds.
 7. **Test.** `python -I alert.py test`: matches per rule on the sample, translated into alerts per day (sample days
-   covered); render one push with `alert.finish(r, "", K)` and check the title fits (`alert.width` ≤ 35).
+   covered); render one push with `message.finish(r, "", K)` and check the title fits (`message.width` ≤ 35).
 8. **Ship.** Commit (the repo is public: no postcodes, coordinates or the user's email), push,
    `gh workflow run alerts.yml`, `gh run watch`, check the log for the new kind. The first run alerts what already
    matches on the current page. Tell the user the ntfy topic to subscribe to: `<topic>-<id>` (same id as the others).

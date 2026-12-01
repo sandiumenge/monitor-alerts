@@ -8,6 +8,14 @@
  "order": 4,
  "url_hint": "/luidsprekers/",
  "enabled": true,
+ "_where_help": "area = search around these city centres (config.json postcodes), radius km; distance_from = the push shows the distance to the nearest of these points (home_amsterdam, home_utrecht, work: places.py); telegram = channel id",
+ "area": {
+  "Amsterdam": 10
+ },
+ "distance_from": [
+  "home_amsterdam"
+ ],
+ "telegram": "-1005763107603",
  "search": {
   "l1": 31,
   "l2": 38,
@@ -85,6 +93,5 @@
    ],
    "max_price": 40
   }
- ],
- "distance_from": "home Amsterdam"
+ ]
 }

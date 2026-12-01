@@ -1,5 +1,5 @@
 {
- "_help": "Global alert settings. What to search and the rules live in kinds/<name>.json (one file per kind of product: monitor, tv, ...). Phone push topic: data/ntfy_topic.txt locally, NTFY_TOPIC secret in GitHub Actions ('monitores-<id>'; each kind gets '<topic>-<id>'). Listings found only around a non-primary center (Utrecht) must cost at most other_center_price_factor x the rule's max_price; heavily damaged ones at most heavy_damage_price_factor x (both multiply), and they only notify with a value percentile >= heavy_min_percentile (scored at 10 % of the fair value). damage = warn: damaged listings still notify with a light/heavy damage line; skip: never. With lowball = true, listings asking more than a rule's max_price but taking bids also notify when min(1.5 x the highest bid, or 1.5 x the minimum bid if nobody bid, asking price) is strictly under max_price. Test changes with: python -I alert.py test",
+ "_help": "Global alert settings. What to search, where (area, distance_from), where to send (telegram) and the rules live in kinds/<name>.json (one file per kind of product: monitor, tv, ...). Phone push topic: data/ntfy_topic.txt locally, NTFY_TOPIC secret in GitHub Actions ('monitores-<id>'; each kind gets '<topic>-<id>'). Listings found only around a non-primary center (Utrecht) must cost at most other_center_price_factor x the rule's max_price; heavily damaged ones at most heavy_damage_price_factor x (both multiply), and they only notify with a value percentile >= heavy_min_percentile (scored at 10 % of the fair value). damage = warn: damaged listings still notify with a light/heavy damage line; skip: never. With lowball = true, listings asking more than a rule's max_price but taking bids also notify when min(1.5 x the highest bid, or 1.5 x the minimum bid if nobody bid, asking price) is strictly under max_price. Test changes with: python -I alert.py test",
  "every_minutes": 10,
  "quiet_hours": [
   1,
@@ -18,12 +18,5 @@
  "heavy_damage_price_factor": 0.5,
  "heavy_min_percentile": 70,
  "lowball": false,
- "ntfy_topic": "",
- "telegram": {
-  "_help": "Public Telegram channel per kind (chat id like -100…, from: alert.py tg-chats / the 'tg_chats' workflow input). Posts use the town and distance to the city centre, never home/work. Needs the TELEGRAM_BOT_TOKEN secret. Empty = that kind only goes to ntfy.",
-  "monitor": "-1005959349945",
-  "tv": "-1005779944609",
-  "bike": "-1005705739268",
-  "speaker": "-1005763107603"
- }
+ "ntfy_topic": ""
 }

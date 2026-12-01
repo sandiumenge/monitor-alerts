@@ -75,15 +75,14 @@ class Kind(ScreenKind):
 
     # ---------------------------------------------------------------- push layout
     def headline_bits(self, f, r):
-        res = (f["res"] or "") + ("?" if f["res"] and f["guess"] else "")
+        res = "" if f["guess"] else (f["res"] or "")  # not confirmed: left out (the spec line says "res ?")
         panel = "NanoCell" if f["nano"] else {"OLED": "OLED", "QLED": "QLED", "PLASMA": "Plasma"}.get(f["panel"], "")
         top = panel in ("OLED", "QLED", "NanoCell") and res.startswith("4K")  # these imply 4K: keep the panel
         return [(f["brand"] or "TV", 0), (inch_s(f), 0), (res, 2 if top else 1), (panel, 1 if top else 2),
                 ("Smart" if f["smart"] else "", 3)]
 
     def spec_bits(self, f, r):
-        q = "?" if f["guess"] else ""
-        return [inch_s(f), (f["res"] or "res ?") + (q if f["res"] else ""),
+        return [inch_s(f), "res ?" if f["guess"] or not f["res"] else f["res"],
                 "NanoCell" if f["nano"] else f["panel"] or "", "Smart" if f["smart"] else "",
                 f"{f['hz']}Hz" if f["hz"] and f["hz"] > 60 else "", str(f["year"] or "")]
 

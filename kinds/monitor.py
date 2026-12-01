@@ -111,14 +111,13 @@ class Kind(ScreenKind):
 
     # ---------------------------------------------------------------- push layout
     def headline_bits(self, f, r):
-        res = (f["res"] or "") + ("?" if f["res"] and f["guess"] else "")
+        res = "" if f["guess"] else (f["res"] or "")  # not confirmed: left out (the spec line says "res ?")
         return [(f["brand"] or "Monitor", 0), (inch_s(f), 0), ("ultrawide" if f["uw"] else res, 1),
                 ("USB‑C" if f["usbc_w"] else "", 2), ("curved" if f["curved"] else "", 3)]
 
     def spec_bits(self, f, r):
-        q = "?" if f["guess"] else ""
-        res = f["res"] or ""
-        return [inch_s(f), f"{RES_PX[res]} ({res}){q}" if res in RES_PX else res + q if res else "res ?",
+        res = "" if f["guess"] else (f["res"] or "")  # never show a guessed resolution
+        return [inch_s(f), f"{RES_PX[res]} ({res})" if res in RES_PX else res or "res ?",
                 f"{f['hz']}Hz" if f["hz"] else "", f["panel"] or "",
                 f"USB‑C {f['usbc_w']}W" if f["usbc_w"] else "", "curved" if f["curved"] else "", str(f["year"] or "")]
 

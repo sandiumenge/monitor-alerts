@@ -35,9 +35,7 @@ SYSTEM = (
     "You check second-hand listings from Marktplaats (Netherlands) for a buyer. Identify the exact product model "
     "from the title, description and photos (labels, stickers, remote, stand, logos). If the model is known or can be "
     "narrowed down, search the web for its specs and for its current new price in the Netherlands/EU (or its last "
-    "price when it was sold new, if discontinued). If the exact model cannot be found, still give the MOST LIKELY "
-    "resolution, panel, Smart and new price for that brand, size, year and range (e.g. which Ambilight 55\" models "
-    "Philips sold that year) and set confidence to media or baja; use null only when there is no basis at all. "
+    "price when it was sold new, if discontinued). "
     "Answer with ONE JSON object "
     "and nothing else, with these keys:\n"
     '{"model": str|null, "inch": number|null, "res": "HD"|"FHD"|"QHD"|"UWFHD"|"UWQHD"|"4K"|"5K2K"|"8K"|null, '

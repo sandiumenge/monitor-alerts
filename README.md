@@ -1,27 +1,56 @@
 # monitor-alerts
 
-Checks the newest Marktplaats listings around Amsterdam and Utrecht every 10 minutes (GitHub Actions) and sends a
-phone push through ntfy when one matches a rule. What it looks for is a set of *kinds* in `kinds/`: today big
-monitors (≥31"), big TVs (≥50") and bikes for getting around Amsterdam (plus road, gravel, MTB and e-bikes
-only when they are steals).
+Checks the newest Marktplaats listings every 10 minutes (GitHub Actions) and sends a phone push (ntfy + a Telegram
+channel per search) when one matches a rule. Each search is a *kind* in `kinds/`: big monitors (≥31"), big TVs
+(≥50"), bikes for getting around Amsterdam and a pair of stereo speakers.
 
-- Kinds: `kinds/<name>.json` holds what to search (Marktplaats category, max price), the rules, labels, push icon
-  and topic, and the value model (how fast it loses value). Logic a product needs of its own (parsing sizes,
-  estimating the new price, the push layout) goes in an optional `kinds/<name>.py` subclass of `kinds/base.py`.
-  Rule keys are listed in `Kind.match` (`max_price`, `min_<field>`, `<field>: [values]`, `models` regex, …).
-- Shared settings (AI budget, Utrecht price factor, damage handling, quiet hours): `alerts.json` (see its `_help`).
-  Known monitor models, sizes and new prices: `models.json`.
-- Test a change without network: `python -I alert.py test` (every kind's rules against stored listings).
-- Phone push: repository secret `NTFY_TOPIC` (`monitores-<id>`); each kind gets its own topic `<topic>-<id>`
-  (or `NTFY_TOPIC_<NAME>`), so it shows as its own thread in the ntfy app.
-- Run now: Actions → monitor-alerts → Run workflow (tick "test push" to only send one sample push per kind).
-  Pause: Actions → monitor-alerts → ⋯ → Disable workflow.
+## How one run works
+
+```
+GitHub cron (every 10 min) ─► .github/workflows/alerts.yml ─► python3 -I alert.py run --cloud
+  1 guard      quiet hours / paused after an HTTP error?                         alert.py
+  2 fetch      per search: newest listings around each city of its "area"       kinds/base.py → hunt.py (3–6 s apart)
+  3 parse      size, resolution, type, brand, damage … from the text            kinds/<name>.py
+  4 reference  the percentile table of asking prices                            prices.py
+  5 check      decision tree: rules → full description → AI → damage gate      checks.py (ai.py)
+  6 message    the push text; distance to the nearest point of "distance_from"  message.py (places.py)
+  7 send       ntfy + the search's Telegram channel                             notify.py
+  8 save       seen / alerted listings                                          state.py
+```
+
+## One search = one JSON file
+
+`kinds/<name>.json` declares everything about a search, so changing where or how it searches is a data change:
+
+| key | meaning | example (speakers) |
+|---|---|---|
+| `area` | city centres to search around (`config.json` postcodes) and radius in km | `{"Amsterdam": 10}` |
+| `distance_from` | the push shows the distance to the nearest of these points | `["home_amsterdam"]` |
+| `telegram` | Telegram channel id | `"-100…"` |
+| `search` | Marktplaats category ids and max price | `{"l1": 31, "l2": 38, "max_price": 300}` |
+| `rules` | what to alert (keys in `Kind.match`) | `max_price`, `min_<field>`, `models` … |
+| `value` | how fast it loses value (`age_rate`, `age_floor`, `year_default`) | |
+
+Points: `home_amsterdam`, `home_utrecht`, `work`. Their coordinates are personal, so they live only in the
+repository secret `ALERT_POINTS` (and locally in the gitignored `data/points.json`), never in the repo.
+
+Logic a product needs of its own (parsing, new price, push lines) goes in `kinds/<name>.py` (`class Kind(base.Kind)`).
+Shared settings (AI budget, Utrecht price factor, damage handling, quiet hours): `alerts.json` (see its `_help`).
+
+## Facts, not guesses
+
+The push only shows what the listing states, what the AI read from the text / photos, or the specs of a model it
+identified with high confidence (`ai.verified`). Anything else is shown as unknown (`res ?`); a new price that is
+our own estimate is marked `New ~€…`.
+
+## Commands
+
+- `python -I alert.py test`: every kind's rules against stored listings (no network).
+- Actions → monitor-alerts → Run workflow: "test push" sends one sample per kind; "post" posts chosen listings.
+- Pause: Actions → monitor-alerts → ⋯ → Disable workflow.
 - Locally on Windows, `python -I alert.py run` also shows a Windows toast and keeps a full monitor database (`db.py`).
 
 ## Adding a kind
 
-1. Find the Marktplaats category ids (`l1CategoryId`, `l2CategoryIds`) of the product.
-2. Copy `kinds/tv.json` to `kinds/<name>.json` and change label, plural, icon (an ntfy tag), topic, search, rules
-   and value (`age_rate`: value kept per year, e.g. 0.90 for electronics, higher for bikes or furniture).
-3. If the listings need their own parsing or push lines, add `kinds/<name>.py` with `class Kind(base.Kind)`.
-4. `python -I alert.py test`, then push: the next run fetches 2 more pages (one per center), 3–6 s apart.
+See `.claude/skills/add-kind/SKILL.md`: copy the closest `kinds/<name>.json`, set `area`, `distance_from`,
+`telegram`, search and rules, then `python -I alert.py test`.

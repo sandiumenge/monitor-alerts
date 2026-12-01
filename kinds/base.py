@@ -72,12 +72,13 @@ class Kind:
         return [dict(base, query=q) for q in s["queries"]] if s.get("queries") else [base]
 
     def fetch(self):
-        """Newest page per center (and per query): raw rows, merged when found around both centers."""
+        """Newest page per centre of the search's "area" (and per query): raw rows, merged when found around both."""
+        import places
         rows = {}
         for params in self.search_params():
-            for city, pc in hunt.CFG["centers"].items():
+            for city, km in places.area(self).items():
                 pace()
-                j = hunt.mp_get(dict(params, postcode=pc, distanceMeters=hunt.radius_m(city)))
+                j = hunt.mp_get(dict(params, postcode=hunt.CFG["centers"][city], distanceMeters=int(km * 1000)))
                 for x in j.get("listings") or []:
                     r = hunt.mp_row(x)
                     r["near"] = city
@@ -271,7 +272,7 @@ class Kind:
         """Listings for `alert.py test` (no network)."""
         return self.ref_rows()
 
-    # ---------------------------------------------------------------- push layout (alert.finish)
+    # ---------------------------------------------------------------- push layout (message.finish)
     def facts(self, r):
         a = r.get("ai") or {}
         return {"brand": (r.get("brand") or "").title(), "year": a.get("year") or r.get("year"), "guess": False}

@@ -34,6 +34,28 @@ def kind_of(kind):
     return kinds.get(kind)
 
 
+NO_GUESS = (
+    "\nNEVER GUESS. Give a spec only when the listing text states it, the photos clearly show it (a label, a "
+    "sticker, the screen, the logo), or you identified the exact model and looked its specs up. Anything you would "
+    "only infer from the brand, size, age or price range must be null. Also add the key \"known\": the list of "
+    "spec keys you filled from those sources (e.g. [\"inch\", \"res\"]). new_price_eur only for an identified model."
+)
+NOT_SPECS = {"model", "confidence", "defects", "damage", "note", "usage", "known", "new_price_eur"}
+
+
+def verified(a):
+    """The AI answer without anything it did not read: a spec is kept only if the AI lists it in "known", or it
+    identified the model with high confidence (then the specs come from that model). No model → no new price."""
+    if not a:
+        return a
+    known = set(a.get("known") or [])
+    sure_model = bool(a.get("model")) and a.get("confidence") == "alta"
+    out = {k: (v if k in NOT_SPECS or k in known or sure_model else None) for k, v in a.items()}
+    if not a.get("model"):
+        out["new_price_eur"] = None
+    return out
+
+
 def ask(r, kind, timeout=100):
     """Returns the parsed dict (plus 'usage'), or None on any failure: the push then goes out without it."""
     k = key()
@@ -48,7 +70,7 @@ def ask(r, kind, timeout=100):
     content += [{"type": "image_url", "image_url": {"url": u}} for u in (r.get("imgs") or [])[:2]]
     body = {"model": MODEL, "thinking": {"type": "disabled"}, "max_tokens": 700, "stream": False,
             "tools": [{"type": "deepseek_web_search"}],
-            "messages": [{"role": "system", "content": K.ai_system()}, {"role": "user", "content": content}]}
+            "messages": [{"role": "system", "content": K.ai_system() + NO_GUESS}, {"role": "user", "content": content}]}
     req = urllib.request.Request(URL, data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {k}"})
     try:
@@ -80,6 +102,7 @@ def apply(r, a, kind):
     if not a:
         return r
     K = kind_of(kind)
+    a = verified(a)
     r = dict(r, ai=a)
     for f in K.AI_COPY:
         v = a.get(f)
@@ -100,7 +123,7 @@ def apply(r, a, kind):
 
 def line(r):
     """Extra push line only when the AI sees a defect the listing does not mention (specs, model and new price
-    already go in the title, spec and price lines: alert.finish; the note is kept out to stay short)."""
+    already go in the title, spec and price lines: message.finish; the note is kept out to stay short)."""
     a = r.get("ai")
     if not a:
         return ""
